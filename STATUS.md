@@ -3,7 +3,8 @@
 > Single front page for where the study stands. Evidence-weighted and deliberately candid: a documented
 > enforcement boundary is a result, and un-met goals are stated plainly. Grades use **P** inspected primary ·
 > **R** first-hand report · **B** inherited baseline · **H** hypothesis/lead · **U** unresolved. Updated
-> 2026-11-20 (on-device read-only AVB probe: built-in AVB TA present and adb-shell-reachable, C21; unit OTA'd to
+> 2026-11-27 (wayne/almyz125 XDA series credited as a sibling comparator; bootloader-rollback lead logged as H,
+> vector #9; prior: 2026-11-20 on-device read-only AVB probe: built-in AVB TA present and adb-shell-reachable, C21; unit OTA'd to
 > 16202347, C22; prior: 2026-11-19 two coffey-targeted external tools, C20 — OnnDemand temp root, onn-unlock-probe read-only AVB check
 > proposed for §2.1; prior: 2026-11-12 onn 4K **Pro** unlock ingest — sibling-silicon AVB-unlock evidence,
 > C19/vector #3; prior:
@@ -82,6 +83,7 @@ unlock (write deliberately untested).
 | 6 | darkknight provenance-backed OTA (build-identity comparator) | U | capture from darkknight's real update flow, match build identity |
 | 7 | twilight (Box S 3rd Gen) A14 OTA — `systemcontrol` ELF comparator | **deprioritized** — coffey's own ELF analyzed (C15) | only useful as a cross-device comparison (does the same policy ship elsewhere?) |
 | 8 | **`systemcontrol` app-reachability (C15)** | P policy / U end-to-end | publishing not gated on disclosure (policy 2026-11-20; vendor notice optional); any device-side confirmation is a separate, maintainer-approved proposal under track §6, and never a write method |
+| 9 | **Bootloader rollback (wayne comparator)** — onn's `wayne` stick loses unlock when an OTA swaps its `bootcode`, and restoring the factory one brings it back (R, donor). The coffey version would be writing an older signed bootloader that permits unlock | **H — low; no such coffey bootloader known.** The 15051976 container tag and the 16202347 `ro.bootloader` share the 2026-03-05 build stamp (OTA likely didn't swap it); BL2 anti-rollback U; persistent write, out of scope on-device | offline: gather `ro.bootloader`/container tags for every public coffey build; all `260305` → bounded dead end — `research/root-study.md` §A |
 
 ## Dead ends / closed vectors (bounded negatives — do not re-run)
 

@@ -46,6 +46,29 @@ variants) or enforces a **"force locked"** consistency check that halts boot if 
 **Conclusion:** the weld is enforced in the signed bootloader, not merely in a software flag — so a naive
 env flip is at best a no-op and at worst a soft-brick. Documented, **not attempted on-device.**
 
+**Sibling comparator — `wayne` (onn 4K Streaming Stick 2026, Realtek RTD1325, SDMC). Added 2026-11-27; donor
+evidence only, nothing transfers to coffey.** almyz125's three-part XDA series (credited below) documents an
+onn device whose lock is **policy delivered by OTA, not a weld**: the factory build `UKRB.251217.001.A1` accepts
+`fastboot flashing unlock` (one report says even before setup or the OEM-unlock toggle); the first OTA replaces
+the `bootcode` partition with a bootloader whose fastboot, including `flashing unlock`, is disabled; and
+`dd`-ing the factory `bootcode` back from root (`mmcblk0p2`/`mmcblk0p3`) reportedly restores fastboot (two
+thread participants, both directions) — **R**, not reproduced here. Root on wayne is then a Magisk-patched
+`init_boot` flashed through `fastbootd`.
+- **Why it doesn't port:** different SoC vendor and boot chain (Realtek `bootcode` vs. coffey's signed Amlogic
+  BL2/BL33 container, C13), and coffey reports `ro.oem_unlock_supported` unset and `sys.oem_unlock_allowed=0`
+  (C5) — there's no unlock-permitting state to preserve.
+- **The one idea it suggests (H, low priority): bootloader rollback.** The coffey version of "restore the factory
+  `bootcode`" would be writing an *older signed* coffey bootloader that still permits unlock. Three things
+  block it: (a) no such coffey bootloader is known — coffey's container tag `S7D-s905x5m-26030511BBST`
+  (15051976, C13) and the owner unit's `ro.bootloader` `01.01.260305.112513` after the OTA to 16202347 (C22)
+  carry the same 2026-03-05 11:xx build stamp, which suggests (H) that OTA did **not** swap the bootloader the
+  way wayne's does; (b) Amlogic BL2 anti-rollback (CVN/eFuse) location stays U (see
+  [`boot-policy-track.md`](boot-policy-track.md)); (c) it needs root plus a persistent bootloader write — a
+  brick risk well outside this repo's read-only rule.
+- **Next discriminating check (offline):** collect `ro.bootloader` / container tags for every public coffey
+  build (OTAChecker, factory-fresh units) and see whether any differ from `260305`. One identical stamp across
+  all builds bounds the lead as a dead end; a differing, older stamp re-opens it pending (b).
+
 ### B. Factory test tool (system-privileged)
 A preinstalled ODM **factory test app runs with system privileges** and is reachable without special
 permission. It contains a classic **Zip-Slip** (archive-extraction path traversal) that survives into
@@ -248,6 +271,12 @@ This research stands entirely on other people's work. Please go to the originals
   [2023 onn 4K (YOC) fork/adaptation](https://github.com/whitewolf101/Onn.-4k-2023-Streaming-Box-Rooting-and-Remote-Button-Remapping).
 - **bgondell** — [onn-update-blocker](https://github.com/bgondell/onn-update-blocker): the forced-update
   blocking method and the vetted OTA-sinkhole domain list, plus a YOC Magisk/`vendor_boot` method.
+- **almyz125** — the three-part XDA series for the onn 4K Streaming Stick 2026 (`wayne`, RTD1325), Jul 7–8,
+  2026: [Setup Without Forced OTA Update](https://xdaforums.com/t/guide-walmart-onn-4k-streaming-stick-2026-google-tv-wayne-rtd1325-setup-without-forced-ota-update.4794193/),
+  [Unlock the Bootloader](https://xdaforums.com/t/guide-walmart-onn-4k-streaming-stick-2026-google-tv-wayne-rtd1325-unlock-the-bootloader.4794202/),
+  [Root with Magisk](https://xdaforums.com/t/root-guide-walmart-onn-4k-streaming-stick-2026-google-tv-wayne-rtd1325-root-with-magisk.4794208/),
+  with corrections and the `bootcode` restore from thread contributors **BigEmpty** and **Skel40**. Comparator
+  only for coffey (§A).
 - **"Functioner"** and the contributors of the XDA onn / SDMC bootloader threads.
 
 ### OTA capture
