@@ -1,0 +1,14 @@
+# jarvis2 XDA artifacts relayed by the maintainer 2026-11-28 (thread 4670272, page 12).
+# Committed (verified by CI):
+6cda265b49b7c82d7decc2019a90287cfc2fdc8cf68e6ef2899a03d05723486f  scripts/initboot_inspect.py
+# Off-repo inputs (not committed; CI skips absent files):
+461945eb88a7ec8c23615d7d4d29af29af247161a7aadef7fa6500931f4c68f0  magisk_patched_init_boot.img  8388608 bytes
+da2368b06af2edc13bec55eeb62a7621ab390a0ca15a923c9af3b9b669437760  ONN_Pro_V2_Root_Guide_Without_DSU_Script.txt  3314 bytes
+b6b4d24867dd92552547d04374fba1d1b6ecf5be61c545f69995572afaf9a02c  v1-NetBlock-11-03-2026.zip  320218 bytes
+4d79e6d6b27c3e5f7f7b319d65f0cfd14d395c57e750b02f9e3b405f0f9a91f8  net-switch-1.2-54-64b5764-release.zip  18560 bytes
+a99e9a66c79d94db7cc5cf0c12607df1790215423e3d917c937dc16093c8135d  KsuWebUI-1.0-34-release.apk  1703779 bytes
+b45c73d7a92016d319bd6a9a4d9ae567f2430157d6e1359a39d6a95d0e110f0a  Onn-Pro-V2-Android-TV-OS-build.png  202352 bytes
+# Derived from magisk_patched_init_boot.img (not committed):
+48768fa12686c33ded9f343294ea7e56395f9a0b3333685ad28b21ca1eb012be  init_boot-ramdisk.cpio  2093412 bytes
+23f4bfed335b7288f1387dadf5758793132378adc98cc86d6c299fd264203ab5  init_boot-vbmeta-footer.bin  832 bytes
+2ca1dfe68078a6b8801f3733824117acbce6b823a1dea42aa54e434d1784539e  stock-first-stage-init  2036752 bytes

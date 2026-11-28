@@ -59,6 +59,8 @@ trustworthy — apply it to every lookup.
 - `disclosure/` — **git-ignored** drafts of optional vendor notices (kept local; publishing isn't gated on them)
 - `research/coffey-boot-dispatch-2026-11-04/` — Phase B: boot-policy map from plaintext ramdisks, steering HALs
   and policy (env + `/misc`; OEM-unlock-allowed = `ubootenv.var.lock`; BL33 logic U)
+- `research/onn-pro-v2-xda-ingest-2026-11-28/` — jarvis2 XDA artifacts (patched `init_boot`, no-DSU root guide,
+  kernel-string match with coffey, per-app firewall modules), C24; donor evidence only
 - `research/codex-task-list*.md` — task blocks handed to the second agent ("Chat")
 - `STATUS.md` / `progress.json` — the dashboard (confirmed / hard walls / priority vectors / dead ends)
 - `probes/` + `results/` — **minimal probe harness (built 2026-11-05)**: `tools/run_probe.py` runs a probe

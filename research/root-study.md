@@ -192,6 +192,12 @@ alternate OS (CoreELEC / custom ROM), and what the weld actually verifies, is tr
 We have **not** run any of this against a device. This entry records the CVE identity and applicability for
 the next owner-researcher; we do not reproduce or host the exploit.
 
+**Update 2026-11-28 — same kernel build, not just the same branch (R→H).** A jarvis2 Settings screenshot on
+`URO3.260203.035.A1` shows `5.15.196-android14-11-g3d26c188ef7e-ab14657224 #1 Sat Jan 3 21:52:40 UTC 2026`, which is
+coffey's exact GKI string (C11, unchanged after the OTA, C22). If coffey's `Image` hashes equal to a jarvis2 one,
+jarvis2-targeted kernel work hits coffey's exact binary, offsets included. See
+[`onn-pro-v2-xda-ingest-2026-11-28/`](onn-pro-v2-xda-ingest-2026-11-28/INDEX.md) (C24).
+
 ### D-ter. KernelPatch / APatch (assessed 2026-11-05)
 [`bmax121/KernelPatch`](https://github.com/bmax121/KernelPatch), the engine behind APatch, patches and hooks a
 stripped arm64 kernel image (code injection, inline and syscall-table hooks, an `su` feature). Its README lists

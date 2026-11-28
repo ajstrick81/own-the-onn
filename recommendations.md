@@ -28,6 +28,15 @@ Ranked by effort versus payoff. **Settings first**; DNS rules and patches are se
 - **Caveat:** some apps bypass system DNS (the Netflix client queried `8.8.8.8` directly), so router-level DNS
   alone won't catch everything.
 
+## If the box is rooted (for discussion; coffey isn't)
+
+- **Block apps by UID, not by hostname.** Magisk/KernelSU modules such as Net Switch (Apache-2.0) or NetBlock add
+  `iptables -m owner --uid-owner … REJECT/DROP` rules per app. Unlike DNS rules, this also stops apps that send
+  DNS straight to `8.8.8.8`/`1.1.1.1`.
+- **Limits:** rules load after boot (early traffic leaks); never block shared/system UIDs (`1000`, GMS) or the box
+  breaks; apps that route requests through GMS aren't covered. Details:
+  `research/onn-pro-v2-xda-ingest-2026-11-28/JARVIS2-XDA-ARTIFACTS.md` §A4.
+
 ## Patch-level (for discussion, not implemented)
 
 - Per-app analytics removal, as in the Tubi pilot in morphe-androidtv-patches.
