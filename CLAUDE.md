@@ -37,7 +37,8 @@ trustworthy — apply it to every lookup.
 
 ## Repo map
 
-- `findings/` — per-device telemetry reports · `method/` — reproduce (adb + WireGuard capture) ·
+- `findings/` — per-device telemetry reports · `method/` — reproduce (adb + WireGuard capture; reliability sweeps
+  for probabilistic root routes, `method/reliability-sweeps.md` + `tools/sweep.py`) ·
   `tools/` — scripts (incl. `verify_hashes.py`) · `recommendations.md` · `diagrams/` · `blocklists/`
 - `research/root-study.md` — bootloader weld, runtime-root ceiling, kernel n-day lane, GhostLock D-bis
 - `research/boot-policy-track.md` — alternate-OS track (Phases A–F), the live agenda

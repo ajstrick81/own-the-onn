@@ -69,3 +69,9 @@ mDNS, SSDP or ARP. Capture those from the PC with Wireshark (`mdns || ssdp || ar
 Before committing anything, remove Wi-Fi SSIDs and BSSIDs, MAC and Bluetooth addresses, IPv6 prefixes, serials,
 Android and advertising IDs, account names, and your full installed-app list. Commit **summaries only**. Keep raw
 dumps and captures outside the repo.
+
+## 3. Reliability sweeps (root track)
+
+Probabilistic per-boot root routes (GhostLock, OnnDemand) are measured by repeating them many times on the owner
+unit and logging every outcome: [`reliability-sweeps.md`](reliability-sweeps.md), harness `tools/sweep.py`. Never
+sweep anything that writes persistent state.
