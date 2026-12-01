@@ -5,7 +5,7 @@ R4) or a temp-root tool built on one (OnnDemand, C20) can fail most of the time 
 it fails. You don't learn whether such a route works on coffey from one try, or from five. You learn it by
 running it **many times, the same way, logging every outcome**.
 
-That's what Amodal did for the first Vega OS root: a 1–5% exploit, twelve Fire TV sticks running sweeps 24/7, and
+That's what **Amodal** did for the first Vega OS root ([OpenVega](https://github.com/RealAmodal/OpenVega), [XDA thread](https://xdaforums.com/t/root-openvega-persistent-root-for-vega-os-fire-tv-sticks-4k-select.4810626/)): a 1–5% exploit, twelve Fire TV sticks running sweeps 24/7, and
 a root about every 90 minutes ([`../research/vega-openvega-comparator-2026-11-30/`](../research/vega-openvega-comparator-2026-11-30/INDEX.md)).
 It isn't brute force in the cryptographic sense. Nothing secret is guessed. It turns a rare event into a
 measured rate.

@@ -22,3 +22,10 @@ service reads from writable storage. Different OS, vendor and silicon, so it's d
 - **Brute force:** repeating a flaky exploit is feasible (that's what the 12-stick rig did). Fuzzing
   `systemcontrol` needs a sacrificial unit because it can write keys and boot env. Keys and signatures can't be
   brute-forced.
+
+## Credits
+
+- **Amodal** — author of OpenVega: [source on GitHub](https://github.com/RealAmodal/OpenVega), [XDA thread](https://xdaforums.com/t/root-openvega-persistent-root-for-vega-os-fire-tv-sticks-4k-select.4810626/). The root chain, persistence design,
+  and the 12-stick reliability rig are his work; this packet only describes them.
+- **Spiral** ([NSSpiral](https://github.com/NSSpiral)) — credited by Amodal for the idea, support and contributions.
+- We link and cite OpenVega; none of its code or binaries are vendored here.

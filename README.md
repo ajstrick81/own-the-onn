@@ -123,6 +123,15 @@ This study exists because of other people's work. Please go to the originals.
   Running its read-only mode on our unit produced this study's **first on-device boot-policy evidence** — coffey's TEE
   exposes the same AVB trusted app (STATUS C21).
 
+**Beyond onn — techniques we learned from:**
+
+- **Amodal** — [OpenVega](https://github.com/RealAmodal/OpenVega) ([XDA thread](https://xdaforums.com/t/root-openvega-persistent-root-for-vega-os-fire-tv-sticks-4k-select.4810626/)): the first persistent root for Amazon's Vega OS Fire TV sticks
+  (4K Select). His sustained, high-frequency retry rig (twelve sticks running sweeps around the clock to land a
+  1–5% exploit) is the basis of our reliability-sweep method ([`method/reliability-sweeps.md`](method/reliability-sweeps.md),
+  `tools/sweep.py`). His command-injection + `LD_PRELOAD` persistence pattern prompted our `systemcontrol` audit
+  (vector #10). He credits **Spiral** ([NSSpiral](https://github.com/NSSpiral)) for the idea, support and contributions.
+  Details: [`research/vega-openvega-comparator-2026-11-30/`](research/vega-openvega-comparator-2026-11-30/INDEX.md).
+
 We cite and link these rather than copying their code. Details:
 [`research/onn-pro-unlock-ingest-2026-11-12/`](research/onn-pro-unlock-ingest-2026-11-12/).
 

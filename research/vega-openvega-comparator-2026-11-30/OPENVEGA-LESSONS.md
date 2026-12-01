@@ -7,7 +7,8 @@
 
 ## Source
 
-- XDA *[ROOT] OpenVega: Persistent root for Vega OS Fire TV Sticks (4K Select)* by **Amodal**, posted about
+- XDA [*[ROOT] OpenVega: Persistent root for Vega OS Fire TV Sticks (4K Select)*](https://xdaforums.com/t/root-openvega-persistent-root-for-vega-os-fire-tv-sticks-4k-select.4810626/) by **Amodal**
+  (source: [RealAmodal/OpenVega](https://github.com/RealAmodal/OpenVega); he thanks Spiral / [NSSpiral](https://github.com/NSSpiral)), posted about
   2026-11-29 (relative dates in the maintainer's PDF capture of 2026-11-30). Tested on the 4K Select
   (`AFTCA002`); patched by Amazon in firmware **534N** (2026-11-17).
 - `OpenVega-0.1.0.zip`, SHA-256 `a8c2b272…6af24`. That matches the hash the author posts, and all 28 files
