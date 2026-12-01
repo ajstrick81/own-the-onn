@@ -61,6 +61,8 @@ trustworthy — apply it to every lookup.
   and policy (env + `/misc`; OEM-unlock-allowed = `ubootenv.var.lock`; BL33 logic U)
 - `research/onn-pro-v2-xda-ingest-2026-11-28/` — jarvis2 XDA artifacts (patched `init_boot`, no-DSU root guide,
   kernel-string match with coffey, per-app firewall modules), C24; donor evidence only
+- `research/vega-openvega-comparator-2026-11-30/` — Fire TV OpenVega root (command injection in a root
+  diagnostics service + `LD_PRELOAD` persistence) as a comparator; `shellsink_scan.py`; vector #10
 - `research/codex-task-list*.md` — task blocks handed to the second agent ("Chat")
 - `STATUS.md` / `progress.json` — the dashboard (confirmed / hard walls / priority vectors / dead ends)
 - `probes/` + `results/` — **minimal probe harness (built 2026-11-05)**: `tools/run_probe.py` runs a probe

@@ -1,6 +1,6 @@
 {
   "schema": "own-the-onn/progress/1",
-  "updated": "2026-11-28",
+  "updated": "2026-11-30",
   "device": {
     "name": "onn 4K Plus Streaming",
     "codenames": ["coffey", "DV6116N", "CS116K4"],
@@ -81,7 +81,9 @@
     {"rank": 8, "vector": "systemcontrol app-reachability (C15)", "state": "P-policy-U-end-to-end",
      "next": "publishing not gated on disclosure (policy 2026-11-20, vendor notice optional); any device confirmation is a separate maintainer-approved proposal (track section 6), never a write method"},
     {"rank": 9, "vector": "bootloader rollback (wayne comparator, almyz125 XDA series)", "state": "H-low",
-     "next": "offline: collect ro.bootloader/container tags for every public coffey build; all 260305 stamps -> bounded dead end (root-study section A)"}
+     "next": "offline: collect ro.bootloader/container tags for every public coffey build; all 260305 stamps -> bounded dead end (root-study section A)"},
+    {"rank": 10, "vector": "systemcontrol command-construction audit (OpenVega lesson)", "state": "H",
+     "next": "offline: run research/vega-openvega-comparator-2026-11-30/scripts/shellsink_scan.py on the captured systemcontrol family; trace any sink + %s command template to its HIDL method; clean -> bounded negative"}
   ],
   "dead_ends": [
     "newer public A12-14 CPQControl/systemcontrol source (all 1 branch + 67 tags, AOSP yukawa, ROM-dump set)",

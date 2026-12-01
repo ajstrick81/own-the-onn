@@ -3,7 +3,7 @@
 > Single front page for where the study stands. Evidence-weighted and deliberately candid: a documented
 > enforcement boundary is a result, and un-met goals are stated plainly. Grades use **P** inspected primary ·
 > **R** first-hand report · **B** inherited baseline · **H** hypothesis/lead · **U** unresolved. Updated
-> 2026-11-28 (YOC adb-shell AVB unlock report on coffey's exact build 16202347 reviewed, C25; upstream OP-TEE confirms
+> 2026-11-30 (OpenVega/Fire TV comparator: new vector #10, a `systemcontrol` shell-command audit; prior: 2026-11-28 YOC adb-shell AVB unlock report on coffey's exact build 16202347 reviewed, C25; upstream OP-TEE confirms
 > cmd 2/3 = read/write lock state; jarvis2 XDA artifacts ingested: patched init_boot, no-DSU root guide, kernel-string match with coffey,
 > per-app firewall modules, C24; prior: 2026-11-27 wayne/almyz125 XDA series credited as a sibling comparator; bootloader-rollback lead logged as H,
 > vector #9; prior: 2026-11-20 on-device read-only AVB probe: built-in AVB TA present and adb-shell-reachable, C21; unit OTA'd to
@@ -88,6 +88,7 @@ unlock (write deliberately untested).
 | 7 | twilight (Box S 3rd Gen) A14 OTA — `systemcontrol` ELF comparator | **deprioritized** — coffey's own ELF analyzed (C15) | only useful as a cross-device comparison (does the same policy ship elsewhere?) |
 | 8 | **`systemcontrol` app-reachability (C15)** | P policy / U end-to-end | publishing not gated on disclosure (policy 2026-11-20; vendor notice optional); any device-side confirmation is a separate, maintainer-approved proposal under track §6, and never a write method |
 | 9 | **Bootloader rollback (wayne comparator)** — onn's `wayne` stick loses unlock when an OTA swaps its `bootcode`, and restoring the factory one brings it back (R, donor). The coffey version would be writing an older signed bootloader that permits unlock | **H — low; no such coffey bootloader known.** The 15051976 container tag and the 16202347 `ro.bootloader` share the 2026-03-05 build stamp (OTA likely didn't swap it); BL2 anti-rollback U; persistent write, out of scope on-device | offline: gather `ro.bootloader`/container tags for every public coffey build; all `260305` → bounded dead end — `research/root-study.md` §A |
+| 10 | **`systemcontrol` command-construction audit (OpenVega lesson)** — Fire TV's OpenVega root came from a root diagnostics service pasting a caller's string into a shell command. coffey's `systemcontrol` is root, has no caller checks and is app-reachable (C15), and has string-taking methods (`loopMountUnmount`, `updataLogoBmp`, `setBootEnv`, `setProperty`, `writeSysfs`, `StartUpgradeFBC`); whether any builds a shell command was never checked | **H — offline, no device step.** A hit traced to a method would be a deterministic, app-reachable root; a clean scan is a bounded negative | maintainer: run `research/vega-openvega-comparator-2026-11-30/scripts/shellsink_scan.py` on the captured `systemcontrol` family; trace any sink + `%s` command template to its HIDL method — `…/OPENVEGA-LESSONS.md` |
 
 ## Dead ends / closed vectors (bounded negatives — do not re-run)
 

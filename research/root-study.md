@@ -283,6 +283,9 @@ This research stands entirely on other people's work. Please go to the originals
   [Root with Magisk](https://xdaforums.com/t/root-guide-walmart-onn-4k-streaming-stick-2026-google-tv-wayne-rtd1325-root-with-magisk.4794208/),
   with corrections and the `bootcode` restore from thread contributors **BigEmpty** and **Skel40**. Comparator
   only for coffey (§A).
+- **Amodal** — OpenVega, the first Vega OS (Fire TV) root (XDA, ~2026-11-29): the command-injection +
+  `LD_PRELOAD` persistence pattern behind vector #10. Comparator only
+  ([`vega-openvega-comparator-2026-11-30/`](vega-openvega-comparator-2026-11-30/INDEX.md)).
 - **"Functioner"** and the contributors of the XDA onn / SDMC bootloader threads.
 
 ### OTA capture

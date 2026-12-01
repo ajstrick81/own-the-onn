@@ -1,0 +1,6 @@
+# OpenVega comparator (2026-11-30). Committed:
+cc01860a9a1009d4e3e423e50ca2524bed8b72882381a8929b0b01a213a0e535  OPENVEGA-LESSONS.md
+1da300dcbc15c7fc35f4d775692d1a6a3d86f61b1333604d3e430d4630d7a154  scripts/shellsink_scan.py
+# Off-repo inputs (not committed; CI skips absent files):
+a8c2b2723f9c2ef6bf72935caab6973031083580efa5a8fa0c9c083e3766af24  OpenVega-0.1.0.zip  (author-posted hash; 28 inner files match its bin/checksums.txt)
+95332ab7b29a331443494d0342c7e46a28ee3b7ffa0c5af7fe3014987a38ace2  ROOT_OpenVega__Persistent_root_for_Vega_OS_Fire_TV_Sticks_4K_Select___XDA_Forums.pdf  (maintainer capture 2026-11-30)
