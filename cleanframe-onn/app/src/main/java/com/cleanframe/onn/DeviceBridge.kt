@@ -53,7 +53,26 @@ class DeviceBridge(private val context: Context) {
         "spotify" to listOf("com.spotify.tv.android"),
         "stremio" to listOf("com.stremio.one"),
         "tubi" to listOf("com.tubitv"),
-        "hbomax" to listOf("com.wbd.stream")
+        "hbomax" to listOf("com.wbd.stream", "com.wbd.hbomax")
+    )
+
+    /**
+     * Upstream main.js seeds its built-in Home tiles (PRIMARY_APPS) with Samsung
+     * Tizen app ids. They are only replaced by Android packages once the Apps
+     * catalog loads, which upstream does lazily (opening Apps or the editor).
+     * Until then, right after every CleanFrame restart or TV reboot, a Netflix
+     * tile asks for "org.tizen.netflix-app" and fails with "not installed".
+     * main.js stays verbatim, so the translation lives here: a Tizen id is
+     * resolved to its brand and launched through [launchBrand].
+     */
+    private val upstreamAppBrands = mapOf(
+        "org.tizen.netflix-app" to "netflix",
+        "MCmYXNxgcu.DisneyPlus" to "disneyplus",
+        "9Ur5IzDKqV.TizenYouTube" to "youtube",
+        "com.samsung.tv.aria-video" to "appletv",
+        "org.tizen.primevideo" to "primevideo",
+        "org.tizen.apple.apple-music" to "applemusic",
+        "IkWsFHtOY9.Stremio" to "stremio"
     )
 
     /** Reverse map, so a discovered package can be tagged with its brand icon. */
@@ -114,6 +133,7 @@ class DeviceBridge(private val context: Context) {
     @JavascriptInterface
     fun launchPackage(packageName: String?): String {
         if (packageName.isNullOrBlank()) return error("This app has no launch target.")
+        upstreamAppBrands[packageName]?.let { return launchBrand(it) }
         val intent = leanbackOrMainIntent(packageName)
             ?: return error(
                 "That app is not installed on this device.",
