@@ -15,7 +15,8 @@
 
 Device: **onn 4K Plus Streaming** (`coffey` / `DV6116N` / `CS116K4`), Amlogic **S905X5M** (S7D), Android 14,
 kernel `5.15.196-android14-11-g3d26c188ef7e-ab14657224` (GKI, built 2026-01-03), SPL `2026-03-01`, build
-`URO4.260304.011.B1`.
+`URO4.260304.011.B1` (the analyzed build). The owner unit has since auto-updated to `URO4.260304.092/16202347`,
+SPL `2026-09-01` (C22; still on it as of 2026-12-04).
 
 ## Milestone meter (subjective, evidence-weighted)
 

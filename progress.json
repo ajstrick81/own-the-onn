@@ -10,7 +10,7 @@
     "kernel_build_date": "2026-01-03",
     "security_patch_level": "2026-03-01",
     "build": "URO4.260304.011.B1",
-    "current_unit_build": "URO4.260304.092/16202347 slot _a, SPL 2026-09-01 (seen 2026-11-19, C22)",
+    "current_unit_build": "URO4.260304.092/16202347 slot _a, SPL 2026-09-01 (seen 2026-11-19, C22; reconfirmed 2026-12-04)",
     "fcc_ids": ["2AYYS-CS116K4Y", "2AYYS-CS116K4O"]
   },
   "grades": "P=inspected-primary R=first-hand-report B=inherited-baseline H=hypothesis-lead U=unresolved",

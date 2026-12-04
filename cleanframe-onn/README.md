@@ -5,10 +5,12 @@ remote-first home screen — from Samsung Tizen to the **onn 4K Plus Streaming**
 (`coffey`, Google TV / Android 14).
 
 > **Status: running as the home screen.** Installed on the owner's onn 4K Plus
-> (`coffey`, build `URO4.260304.011.B1`). CleanFrame cannot win the HOME intent
+> (`coffey`), first on build `URO4.260304.011.B1` and, since the unit's OTA, on
+> `URO4.260304.092`. CleanFrame cannot win the HOME intent
 > on coffey, so an accessibility service claims the HOME key and covers the
 > stock home screen instead; nothing is disabled. Verified 2026-11-11 across a
-> reboot. See [`docs/install.md`](docs/install.md) for what is and is not verified.
+> reboot; reinstalled and checked on `.092` on 2026-12-04. See
+> [`docs/install.md`](docs/install.md) for what is and is not verified.
 
 No root. No bootloader unlock. This is a sideloaded APK plus `adb` on the
 owner's own device, and it does not touch the boot chain studied in the parent

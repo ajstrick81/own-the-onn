@@ -1,7 +1,9 @@
 # Installing CleanFrame on the onn 4K Plus (`coffey`)
 
 Device this was written against: onn 4K Plus Streaming, `coffey`, Amlogic S905X5M,
-build `onn/coffey/coffey:14/URO4.260304.011.B1/15051976` (Android 14).
+build `onn/coffey/coffey:14/URO4.260304.011.B1/15051976` (Android 14). The owner unit
+has since auto-updated to `onn/coffey/coffey:14/URO4.260304.092/16202347`; CleanFrame
+installs and runs there too (see "Re-checked on `URO4.260304.092`" below).
 
 **No root and no bootloader unlock are required.** Everything here is sideloading
 plus `adb` on an owner's own device. That matters because `coffey`'s bootloader is
@@ -142,6 +144,7 @@ lines stop matching. Change
 | App discovery | `PackageManager` leanback + phone launcher entries, instead of `tizen.application.getAppsInfo`. |
 | App artwork | Android TV banners (16:9), served from `/icon/<package>.png`. Upstream's `iconPath` has no Android analogue. |
 | Brand icons | Upstream's nine Samsung Tizen app IDs are remapped to Google TV packages in `DeviceBridge.kt`. Apps not in that map still appear, just without a brand glyph. |
+| Dock tiles | Restyled as OEM-style cards (`assets/platform/oem-tiles.css`): every app, brand apps included, shows its banner on a glossy 16:9 card, and the focused card grows with a rim and a glow in the app's colour. Banner-less apps get their icon centred on a 16:9 canvas. |
 
 ## Verified on the device (2026-11-09)
 
@@ -153,6 +156,18 @@ Checked on the owner's unit, build `URO4.260304.011.B1`, via network adb:
 - D-pad navigation works: RIGHT moves along the dock, UP reaches the controls
   row, BACK returns to the apps zone without finishing the Activity.
 - The 15 bundled wallpapers and the adaptive-ink treatment load correctly.
+
+## Re-checked on `URO4.260304.092` (2026-12-04)
+
+The owner unit took an OTA to `onn/coffey/coffey:14/URO4.260304.092/16202347`.
+Over network adb, with the OEM-style dock tiles build:
+
+- `adb install -r` over the existing install succeeds; the app launches and renders.
+- The dock shows real Android TV banners for brand and non-brand apps, and focus
+  draws the grown card, white rim, accent glow and app name under the dock
+  (checked by on-device screenshot).
+- Not yet seen on device: a banner with a transparent background (every installed
+  app shipped an opaque one), arrange mode, and the Icons display mode.
 
 ### The density trap, if you port this elsewhere
 
