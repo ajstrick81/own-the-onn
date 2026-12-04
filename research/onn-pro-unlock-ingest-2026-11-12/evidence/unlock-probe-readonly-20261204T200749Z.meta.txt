@@ -14,4 +14,4 @@ ro.boot.verifiedbootstate=green
 uname_r=5.15.196-android14-11-g3d26c188ef7e-ab14657224
 su_present=none
 removed_after=gone
-log_sha256=5b8fd078fb1db7730b59451721325783b8bfac5970b0738703a6e36fa6a5b181
+log_sha256=36d2183c65c0eaafec0380d077c739d704115af8304ac691e82ad8daf847b638  (LF-normalised; adb-on-Windows CRLF original was 5b8fd078fb1db7730b59451721325783b8bfac5970b0738703a6e36fa6a5b181)
