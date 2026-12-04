@@ -6,3 +6,16 @@
 999c3b5747691fc5af7c2b0cda1213637bda7806d4ac5ef4e00430994b194a46  probe-armeabi-v7a-built-ndk-r28c-windows  10204 bytes
 503dfae755c4bcb9483494d89dc2649c28d9674bee25f9bd2813d871f95d0baf  probe.c@6439f22
 f4dde76ee73651a9047e7390797459bb23ddf911c833a2ebc078f02db2cf30e1  probe-armeabi-v7a-prebuilt@6439f22-NOT-USED  10044 bytes
+# --- 2026-12-04 pre-check re-run (same probe binary 999c3b57..., read-only, no args) ---
+# Committed captures (verified by CI):
+5b8fd078fb1db7730b59451721325783b8bfac5970b0738703a6e36fa6a5b181  unlock-probe-readonly-20261204T200749Z.jsonl
+04e90631678fbeaa5564a4f421f8787a0843e128fb559747c1b3017362ebfdcc  unlock-probe-readonly-20261204T200749Z.meta.txt
+# Off-repo inputs (not committed; CI skips absent files). Source: firejackson1/yoc-14-root-unlock@869eb9318d71233bbf273c6d8adb4d2634c1c506
+95385428bcacb06433fb6a6fd1cd269d5f962b70b469f96bbd50986b5371038d  unlock_once.c@869eb931-upstream-YOC
+eaacb379a85163e7f88737d69fe8c390d91f8b1db1bca8304c0667fd6a53d4a4  unlock_logic.h@869eb931
+f2572b7b8c178a2523ceb3008ef8bf7b0ea86aba137e3d7742fd29daefe6ed2b  test_unlock_logic.c@869eb931
+0389f266f6fb97e6f8a40a13d9d9f6a6dc3ab32b74256e993c614417dab9e3bf  read_state.c@869eb931
+1f0474bf76fb138e60793bfea8f4b510cdc003af1a9ac9e9c42ef05688d4254a  unlock_once.c-coffey-port-3-identity-constants
+e7347be52400e7447f2e48d8100db55f0db39f5fbeaf68368c6ef5e7408abd3b  unlock_once-coffey-armeabi-v7a-ndk-r28c-NOT-RUN
+4802235481fb00bbdf08249fcb72da84c4f4f6a1fd28b9ca8a5c4f69ac40205e  read_state-armeabi-v7a-ndk-r28c-NOT-RUN
+df9a8e874f7987dc8dda85d4323fab6346d3bccfaa84252d83fc6059828aed34  test_unlock_logic-armeabi-v7a-ndk-r28c  (run on device 2026-12-04: 11/11)

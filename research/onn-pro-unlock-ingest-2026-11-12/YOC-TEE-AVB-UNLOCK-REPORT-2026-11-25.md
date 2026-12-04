@@ -75,6 +75,9 @@ shell command.
 
 ## Next discriminating checks
 
+> **Run 2026-12-04 (C26):** source obtained and read, the read still returns `1`, and the update freeze is only
+> partial. See [`COFFEY-UNLOCK-PRECHECKS-2026-12-04.md`](COFFEY-UNLOCK-PRECHECKS-2026-12-04.md). The write was not sent.
+
 - **Offline / no state change:** obtain `tee_avb_read.c`, confirm it sends exactly command 3 with
   `VALUE_INPUT{a=0}` and nothing else, and pin its hash.
 - **Before any write:** the owner unit is on 16202347 with auto-updates on (C22). Freeze updates, since a later build
