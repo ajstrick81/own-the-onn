@@ -49,6 +49,11 @@ rm -f "$dest/config.xml"
 # main.js, style.css and every asset are used exactly as upstream ships them.
 cp "$platform/device.js" "$dest/device.js"
 
+# OEM-style dock tiles: a stylesheet loaded after upstream's style.css.
+cp "$platform/oem-tiles.css" "$dest/oem-tiles.css"
+perl -0pi -e 's{(<link rel="stylesheet" href="style.css">)}{$1\n<link rel="stylesheet" href="oem-tiles.css">} == 1
+  or die "sync-upstream: style.css <link> not found once in index.html\n"' "$dest/index.html"
+
 # The one edit to upstream's own code: lift the nine-app Home limit. Fails the
 # sync if upstream's lines no longer match. See tools/patch-main.pl.
 perl "$here/tools/patch-main.pl" "$dest/main.js"

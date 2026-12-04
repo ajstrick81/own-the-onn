@@ -44,11 +44,13 @@ class IconPathHandler(private val context: Context) : WebViewAssetLoader.PathHan
 
     private fun render(pkg: String): ByteArray? {
         val pm = context.packageManager
-        val drawable: Drawable = runCatching { pm.getApplicationBanner(pkg) }.getOrNull()
-            ?: runCatching { pm.getApplicationIcon(pkg) }.getOrNull()
-            ?: return null
-
-        val bitmap = drawable.toBitmap() ?: return null
+        val banner = runCatching { pm.getApplicationBanner(pkg) }.getOrNull()
+        val bitmap = if (banner != null) {
+            banner.toBitmap()
+        } else {
+            val icon: Drawable = runCatching { pm.getApplicationIcon(pkg) }.getOrNull() ?: return null
+            icon.toBannerBitmap()
+        } ?: return null
         val out = ByteArrayOutputStream()
         return if (bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) out.toByteArray() else null
     }
@@ -72,7 +74,27 @@ class IconPathHandler(private val context: Context) : WebViewAssetLoader.PathHan
         }.getOrNull()
     }
 
+    /**
+     * An app with no TV banner only has a square icon. The dock's OEM tiles
+     * are 16:9, so centre the icon on a transparent 16:9 canvas: it then reads
+     * as a logo floating on the card (oem-tiles.css) instead of being cropped.
+     */
+    private fun Drawable.toBannerBitmap(): Bitmap? = runCatching {
+        Bitmap.createBitmap(BANNER_W, BANNER_H, Bitmap.Config.ARGB_8888).also { bmp ->
+            val side = ICON_SIDE
+            val left = (BANNER_W - side) / 2
+            val top = (BANNER_H - side) / 2
+            setBounds(left, top, left + side, top + side)
+            draw(Canvas(bmp))
+        }
+    }.getOrNull()
+
     private companion object {
+        /** Android TV banner size, used for the padded-icon fallback. */
+        const val BANNER_W = 320
+        const val BANNER_H = 180
+        const val ICON_SIDE = 140
+
         /** Android TV banners are 320x180; a square fallback covers plain icons. */
         const val FALLBACK_SIZE = 180
     }

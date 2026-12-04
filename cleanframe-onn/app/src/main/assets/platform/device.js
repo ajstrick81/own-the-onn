@@ -323,4 +323,78 @@
     if (typeof window.__cleanframeScene === 'function') window.__cleanframeScene('home');
     return true;
   };
+
+  // ------------------------------------------------------- OEM tile art
+
+  /* oem-tiles.css draws each dock app as a dark glossy card whose edges glow in
+     the app's own colour. Two things about the artwork decide how it sits:
+
+       accent  the most saturated common colour in the art -> --tile-accent
+       fill    an opaque, edge-to-edge banner fills the card (MonLauncher's
+               "fill"); a logo on transparency floats on the card instead.
+
+     The art is served from this same origin (/icon/<pkg>.png), so a canvas
+     can read it. Results are cached per URL. */
+  var artCache = {};
+
+  function analyseArt(img) {
+    var c = document.createElement('canvas'), W = 48, H = 27, ctx, d, i, r, g, b, a,
+        n = 0, edgeOpaque = 0, edgeTotal = 0, x, y, sat, max, min, key,
+        buckets = {}, best = null;
+    c.width = W; c.height = H;
+    ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, W, H);
+    try { d = ctx.getImageData(0, 0, W, H).data; } catch (err) { return null; }
+    for (y = 0; y < H; y++) {
+      for (x = 0; x < W; x++) {
+        i = (y * W + x) * 4; r = d[i]; g = d[i + 1]; b = d[i + 2]; a = d[i + 3];
+        if (x === 0 || y === 0 || x === W - 1 || y === H - 1) { edgeTotal++; if (a > 240) edgeOpaque++; }
+        if (a < 128) continue;
+        max = Math.max(r, g, b); min = Math.min(r, g, b);
+        sat = max ? (max - min) / max : 0;
+        if (sat < 0.35 || max < 60) continue;
+        n++;
+        key = (r >> 5) + ',' + (g >> 5) + ',' + (b >> 5);
+        buckets[key] = buckets[key] || { r: 0, g: 0, b: 0, n: 0, s: 0 };
+        buckets[key].r += r; buckets[key].g += g; buckets[key].b += b; buckets[key].n++; buckets[key].s += sat;
+      }
+    }
+    for (key in buckets) {
+      if (buckets.hasOwnProperty(key) && (!best || buckets[key].n * buckets[key].s > best.n * best.s)) best = buckets[key];
+    }
+    return {
+      fill: edgeTotal > 0 && edgeOpaque / edgeTotal > 0.9,
+      accent: best && n > 8
+        ? Math.round(best.r / best.n) + ',' + Math.round(best.g / best.n) + ',' + Math.round(best.b / best.n)
+        : '120,150,200'
+    };
+  }
+
+  function applyArt(img) {
+    var mark = img.parentNode, card = mark && mark.parentNode, src = img.getAttribute('src'), res;
+    if (!mark || !card || !img.naturalWidth) return;
+    res = artCache[src] || (artCache[src] = analyseArt(img));
+    if (!res) return;
+    mark.classList.toggle('is-fill', res.fill);
+    card.style.setProperty('--tile-accent', res.accent);
+  }
+
+  function watchArt(root) {
+    Array.prototype.forEach.call(root.querySelectorAll('.oem-art img'), function (img) {
+      if (img._oemSeen) return;
+      img._oemSeen = true;
+      if (img.complete && img.naturalWidth) applyArt(img);
+      else img.addEventListener('load', function () { applyArt(img); });
+    });
+  }
+
+  function startArtWatch() {
+    var dock = document.getElementById('dock');
+    if (!dock || typeof MutationObserver !== 'function') return;
+    watchArt(dock);
+    new MutationObserver(function () { watchArt(dock); }).observe(dock, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startArtWatch);
+  else startArtWatch();
 }());
