@@ -67,6 +67,32 @@ swap('expose goScene',
     'function fit() {',
     'window.__cleanframeScene = goScene; function fit() {');
 
+# OEM-style dock tiles (styled by assets/platform/oem-tiles.css). When an app
+# has native artwork from IconPathHandler, draw it as a full-card banner and
+# drop the per-tile label; brand apps included, so Netflix shows its own banner
+# rather than upstream's monochrome mark. Text-only mode is left alone.
+swap('oem tile art',
+    q{body = S.c.apps === 'text' ? '' : appMark(a,},
+    q{var oem = S.c.apps !== 'text' && !!a.icon;}
+    . q{ body = S.c.apps === 'text' ? '' : oem ? '<span class="mark monogram native-icon oem-art"><span></span><img alt="" data-native-icon="true" src="' + esc(a.icon) + '"></span>' : appMark(a,});
+
+swap('oem tile label',
+    q{return body + (S.c.apps === 'icons' ? '' : '<span class="label" style="font-size:' + dockLabelSize(a.id)},
+    q{return body + (S.c.apps === 'icons' || oem ? '' : '<span class="label" style="font-size:' + dockLabelSize(a.id)});
+
+# Brand apps (Netflix, YouTube, ...) only learn their package, and so their
+# banner, when the installed-app catalog loads, which upstream does lazily on
+# opening All apps. Load it at startup so the dock shows real art right away.
+swap('oem catalog at start',
+    q{norm(); render(); fit(); focusStage(); updateClock(); syncRotation();},
+    q{norm(); render(); fit(); focusStage(); updateClock(); syncRotation(); refreshCatalog();});
+
+# With labels gone, name the focused app under the dock the way upstream's
+# icons-only mode already does.
+swap('oem focus name',
+    q{if (S.c.apps !== 'icons' || hs.mode !== 'browse'},
+    q{if (S.c.apps === 'text' || hs.mode !== 'browse'});
+
 # Upstream's labels name the Samsung home screen. Here that control opens the
 # Google TV home screen, so say so. Display strings only; ids are lowercase
 # 'samsung' and are left alone.
@@ -84,4 +110,4 @@ relabel(q{'Samsung'}, q{'Google TV'});
 open(my $out, '>:raw', $path) or die "cannot write $path: $!\n";
 print $out $src;
 close($out);
-print "patch-main: Home cap $HOME_CAP, editor scrolls, HOME hook exposed, labels say Google TV\n";
+print "patch-main: Home cap $HOME_CAP, editor scrolls, HOME hook exposed, OEM tiles, labels say Google TV\n";

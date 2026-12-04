@@ -1,0 +1,155 @@
+/* OEM-style dock tiles for the onn port.
+ *
+ * Upstream draws a dock tile as a bare monochrome brand mark plus a label, and
+ * lights the focused one with a plate that slides behind it. This restyles the
+ * dock to read like a stock Android TV launcher, after MonLauncher's tiles
+ * (github.com/monfbull/MonLauncher) and a glossy "3D app icon" look:
+ *
+ *   - every app sits on its own rounded, dark, glossy card: a sheen across the
+ *     top, depth at the bottom, and the app's own colour glowing at the edges;
+ *   - the card shows the app's full-colour Android TV banner, served by
+ *     IconPathHandler. A logo on transparency floats on the card; an opaque
+ *     edge-to-edge banner fills it (device.js decides, sets .is-fill);
+ *   - focus grows the card ~8% with a bright rim and a coloured glow beneath,
+ *     instead of the sliding plate;
+ *   - the app name appears under the focused card, not under every card.
+ *
+ * --tile-accent ("r,g,b") is set per card by device.js from the artwork.
+ * Loaded after style.css (sync-upstream.sh adds the <link>). Text-only mode
+ * (.a-text) is left as upstream.
+ */
+
+/* ---- Card geometry: 16:9 inside the slot main.js lays out ---- */
+.stage:not(.a-text) .dock .tile,
+.stage:not(.a-text) .dock .plate {
+  --card-w: calc(var(--tile-w) - 24px);
+  --card-h: calc((var(--tile-w) - 24px) * 0.5625);
+  width: var(--card-w);
+  height: var(--card-h);
+  margin-left: 12px;
+  top: calc(16px + (var(--tile-h) - var(--card-h)) / 2);
+  border-radius: 22px;
+}
+
+/* ---- The glossy card ---- */
+.stage:not(.a-text) .dock .tile .tile-content {
+  --tile-accent: 120, 150, 200;
+  overflow: hidden;
+  opacity: 1;
+  background:
+    radial-gradient(120% 70% at 50% -10%, rgba(120, 150, 190, .34), rgba(120, 150, 190, 0) 60%),
+    linear-gradient(180deg, #13192a 0%, #070b16 70%, #04070f 100%);
+  box-shadow:
+    inset 12px 0 16px -10px rgba(var(--tile-accent), .75),
+    inset -12px 0 16px -10px rgba(var(--tile-accent), .75),
+    inset 0 -14px 18px -12px rgba(var(--tile-accent), .45),
+    inset 0 1px 0 rgba(255, 255, 255, .18),
+    0 8px 20px rgba(0, 0, 0, .34);
+  transition:
+    transform 180ms cubic-bezier(.2, .8, .2, 1),
+    box-shadow 180ms linear,
+    opacity 160ms linear;
+}
+/* The top sheen sits above the art so the whole card reads as one glossy object. */
+.stage:not(.a-text) .dock .tile .tile-content::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 50%;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .13), rgba(255, 255, 255, .04) 55%, rgba(255, 255, 255, 0));
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* ---- Focus: grow + rim + coloured glow, no sliding plate ---- */
+.stage:not(.a-text) .dock .plate.on-focus { opacity: 0; }
+.stage:not(.a-text) .dock .tile.is-focus { z-index: 2; }
+.stage:not(.a-text) .dock .tile.is-focus .tile-content,
+.stage.f-type:not(.a-text) .dock .tile.is-focus .tile-content {
+  opacity: 1;
+  transform: scale(1.08);
+  box-shadow:
+    inset 14px 0 18px -10px rgba(var(--tile-accent), .95),
+    inset -14px 0 18px -10px rgba(var(--tile-accent), .95),
+    inset 0 -16px 20px -12px rgba(var(--tile-accent), .6),
+    0 0 0 3px rgba(255, 255, 255, .92),
+    0 16px 36px -6px rgba(var(--tile-accent), .55),
+    0 14px 30px rgba(0, 0, 0, .4);
+}
+.stage:not(.a-text) .dock .tile.is-press .tile-content { transform: scale(1.0); }
+
+/* Selected (arrange mode) and lifted tiles keep a visible cue. */
+.stage:not(.a-text) .dock .tile.is-sel .tile-content {
+  box-shadow:
+    inset 12px 0 16px -10px rgba(var(--tile-accent), .75),
+    inset -12px 0 16px -10px rgba(var(--tile-accent), .75),
+    0 0 0 2px rgba(255, 255, 255, .45),
+    0 8px 20px rgba(0, 0, 0, .34);
+}
+.stage:not(.a-text) .dock .tile.is-lifted .tile-content {
+  transform: scale(1.08) translateY(-6px);
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, .92),
+    0 22px 40px -6px rgba(var(--tile-accent), .6),
+    0 22px 40px rgba(0, 0, 0, .5);
+}
+.stage.at-arrange:not(.a-text) .dock .tile:not(.is-focus):not(.is-lifted) { background: none; }
+
+/* Upstream dims unfocused tiles in the "type" focus style; OEM tiles stay lit. */
+.stage.f-type:not(.a-text) .dock .tile .tile-content,
+.stage.bg-photo.f-type:not(.a-text) .dock .tile .tile-content { opacity: 1; }
+
+/* ---- Artwork ---- */
+.dock .tile .mark.oem-art {
+  left: 0;
+  top: 0;
+  width: 100% !important;
+  height: 100% !important;
+  opacity: 1;
+  transform: none !important;
+  animation: none !important;
+}
+.dock .tile .mark.oem-art > span { display: none; }
+/* A logo floats on the card with breathing room... */
+.dock .tile .mark.oem-art img {
+  left: 12%;
+  top: 14%;
+  width: 76%;
+  height: 72%;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .45));
+}
+/* ...an opaque full-bleed banner fills the card. */
+.dock .tile .mark.oem-art.is-fill img {
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: none;
+}
+
+/* ---- Fallbacks: monogram apps and the "Add app" tile, centred in the card ---- */
+.stage:not(.a-text) .dock .tile .mark:not(.oem-art) {
+  left: calc(50% - 60px);
+  top: calc(50% - 52px);
+}
+.stage:not(.a-text) .dock .tile .label {
+  top: calc(var(--card-h) - 50px) !important;
+  font-size: 26px !important;
+  line-height: 34px;
+}
+.stage:not(.a-text) .dock .tile .add {
+  left: calc(50% - 24px);
+  top: calc(50% - 44px);
+  width: 48px;
+  height: 48px;
+}
+.stage:not(.a-text) .dock .tile .add .ico { width: 48px; height: 48px; }
+.stage.a-icons .dock .tile .add { top: calc(50% - 24px); }
+.stage.a-icons .dock .tile .add + .label { display: none; }
