@@ -84,7 +84,9 @@
     {"rank": 9, "vector": "bootloader rollback (wayne comparator, almyz125 XDA series)", "state": "H-low",
      "next": "offline: collect ro.bootloader/container tags for every public coffey build; all 260305 stamps -> bounded dead end (root-study section A)"},
     {"rank": 10, "vector": "systemcontrol command-construction audit (OpenVega lesson)", "state": "H",
-     "next": "offline: run research/vega-openvega-comparator-2026-11-30/scripts/shellsink_scan.py on the captured systemcontrol family; trace any sink + %s command template to its HIDL method; clean -> bounded negative"}
+     "next": "offline: run research/vega-openvega-comparator-2026-11-30/scripts/shellsink_scan.py on the captured systemcontrol family; trace any sink + %s command template to its HIDL method; clean -> bounded negative"},
+    {"rank": 11, "vector": "second unit: 2026 onn 4K Pro (jarvis2) as coffey's test unit", "state": "plan-ready",
+     "next": "maintainer: Phase 0-2 of research/second-unit-jarvis2-2026-12-05/PLAN.md (block update hosts before first power-on; read-only identity gate)"}
   ],
   "dead_ends": [
     "newer public A12-14 CPQControl/systemcontrol source (all 1 branch + 67 tags, AOSP yukawa, ROM-dump set)",
