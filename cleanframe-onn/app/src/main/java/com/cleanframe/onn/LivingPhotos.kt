@@ -113,6 +113,12 @@ object LivingPhotos {
         return runCatching { f.readText() }.getOrNull() ?: "[]"
     }
 
+    /** Every aerial in the current set. */
+    private fun videoUrls(c: Context): List<String> {
+        val list = runCatching { JSONArray(catalog(c)) }.getOrNull() ?: return emptyList()
+        return (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("video")?.takeIf { v -> v.isNotEmpty() } }
+    }
+
     /** The aerial video behind a Living wallpaper id, or null if it is a still photo (or unknown). */
     fun videoUrl(c: Context, id: String?): String? {
         if (id.isNullOrEmpty() || !id.startsWith(ID_PREFIX)) return null
@@ -133,6 +139,7 @@ object LivingPhotos {
             .put("count", count)
             .put("updated", p.getLong(KEY_UPDATED, 0L))
             .put("error", p.getString(KEY_ERROR, "") ?: "")
+            .put("aerials", AerialPlayer.progress(c, if (enabled(c)) videoUrls(c) else emptyList()))
             .toString()
     }
 
@@ -159,6 +166,8 @@ object LivingPhotos {
     fun refreshIfDue(c: Context, force: Boolean = false) {
         val app = c.applicationContext
         if (!enabled(app) || busy) return
+        // Finish saving today's aerials (resumes an interrupted download).
+        AerialPlayer.download(app, videoUrls(app))
         val p = prefs(app)
         val now = System.currentTimeMillis()
         val empty = !File(current(app), "catalog.json").isFile
@@ -177,9 +186,14 @@ object LivingPhotos {
             } finally {
                 busy = false
                 notifyChanged()
+                // Save the new set's aerials to the TV, one at a time.
+                AerialPlayer.download(app, videoUrls(app))
             }
         }
     }
+
+    /** For AerialPlayer's download progress. */
+    fun changed() = notifyChanged()
 
     private fun notifyChanged() {
         main.post { onChanged?.invoke() }

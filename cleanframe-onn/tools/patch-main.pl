@@ -154,6 +154,12 @@ swap('living shown hook',
     q~S.wallShown = look.wall; S.wallPending = null; S.wallError = null;~
     . q~ if (window.__cleanframeShown) window.__cleanframeShown(look, !!previewOnly);~);
 
+# The Living photos row reaches the bottom of the Background panel, where the
+# remote hint is drawn; hide the hint on that page so it never overlaps.
+swap('living hint space',
+    q~hint = selected.disabled ? '' :~,
+    q~hint = selected.disabled || t.group === 'background' && window.CleanFrameLiving && window.CleanFrameLiving.available() ? '' :~);
+
 swap('living redraw hook',
     q~function after() {~,
     q~window.__cleanframeAfter = function () { after(); }; function after() {~);

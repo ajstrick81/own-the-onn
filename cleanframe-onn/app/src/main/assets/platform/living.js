@@ -35,7 +35,8 @@
     return {
       available: has('livingStatus'),
       enabled: !!s.enabled, busy: !!s.busy, count: s.count || 0,
-      updated: s.updated || 0, error: s.error || ''
+      updated: s.updated || 0, error: s.error || '',
+      aerials: s.aerials || { total: 0, ready: 0, downloading: false, percent: 0, error: '' }
     };
   }
 
@@ -57,7 +58,10 @@
       if (s.busy) return 'Fetching today’s photos…';
       if (s.error && !s.count) return s.error;
       if (s.count && !living.length) return s.count + ' photos ready. Go Home to see them.';
-      if (s.count) return s.count + ' photos in Wallpaper, updated ' + when(s.updated) + '.';
+      var a = s.aerials;
+      if (s.count && a.downloading) return 'Saving aerials to the TV: ' + (a.ready + 1) + ' of ' + a.total + ', ' + a.percent + '%';
+      if (s.count && a.error && a.ready < a.total) return a.error;
+      if (s.count) return s.count + ' in Wallpaper, updated ' + when(s.updated) + (a.total && a.ready === a.total ? '. Aerials saved.' : '.');
       return s.error || 'Waiting for the first photos…';
     },
     /* No remote hint: this row sits low enough that the hint would overlap it,

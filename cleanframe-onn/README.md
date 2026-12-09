@@ -42,7 +42,7 @@ upstream app/config.xml (Tizen)     ->  REPLACED  (AndroidManifest.xml)
 | `assets/platform/device.js` | ES5 shim re-exposing the bridge as `window.FrameDevice`, so `main.js` is untouched |
 | `HomeGuardService.kt` | Accessibility service that routes HOME to CleanFrame and covers the stock home screen |
 | `LivingPhotos.kt` | Opt-in Living photos: fetches the daily set and renders each photo's thumbnail, panel and blur materials on the TV |
-| `AerialPlayer.kt` | Plays a Living aerial behind the transparent WebView (Media3, cached) |
+| `AerialPlayer.kt` | Downloads each day's aerials to the TV, and plays one behind the transparent WebView once saved (Media3) |
 | `LivingPathHandler.kt` | Serves Living photos at the wallpaper paths `main.js` already uses |
 | `assets/platform/living.js` | Adds Living photos to upstream's wallpaper catalog, drives the Settings switch, the caption and the aerial hand-off |
 | `tools/patch-main.pl` | The only edits to `main.js`: Home cap 9 -> 24, a HOME hook, OEM tiles, the Living photos switch and 30-second alternating rotation, Google TV labels |
@@ -84,8 +84,18 @@ rotation moves through Living wallpapers only.
 For an aerial, the glass and the picker use a still frame, taken without
 downloading the clip: Apple's `.mov` files keep their index at the end, so the
 first 8 MB and last 2 MB go into a sparse file that `MediaMetadataRetriever`
-can read. Playback streams through an on-disk cache (1.5 GB, least recently
-used first), so a looping 8-minute clip (about 250 MB) downloads once.
+can read.
+
+**Aerials are saved to the TV before they play.** Each day's three clips
+(about 250-370 MB each, roughly 1 GB) download one at a time in the
+background into the app's private storage. An aerial plays only once its whole
+file is on the TV, and then reads only from local storage, so playback never
+waits on the network; until then its turn shows its still frame, and it starts
+playing by itself when the download finishes. Settings shows the progress
+("Saving aerials to the TV: 2 of 3, 45%"). A stopped download resumes where it
+left off the next time Home opens. Downloads stop rather than leave less than
+1 GB free on the TV. When a day's set is complete, the previous day's clips
+are deleted, so storage holds about one day's worth.
 
 **Privacy and data.** It is **off by default**, and while off the app makes no
 network request at all, as before. This is the only reason the APK declares
@@ -93,9 +103,9 @@ network request at all, as before. This is the only reason the APK declares
 over HTTPS (Cleveland Museum, NASA, `www.bing.com`,
 `fd.api.iris.microsoft.com`, `res.public.onecdn.static.microsoft`,
 `sylvan.apple.com`), with no account, key or identifier beyond a generic user
-agent. Photos refresh once a day, using about 60 MB; an aerial streams at about
-4 Mbit/s the first time it plays. Videos play only while Home is on screen.
-Switching it off deletes the photos and the video cache. The page itself still
+agent. Photos refresh once a day, using about 60 MB, and the day's aerials
+about 1 GB more. Videos play only while Home is on screen. Switching it off
+stops any download and deletes the photos and saved aerials. The page itself still
 loads nothing from the internet.
 
 `sylvan.apple.com` is signed by Apple's own root certificates, which Android
