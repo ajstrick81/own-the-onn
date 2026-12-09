@@ -54,6 +54,12 @@ cp "$platform/oem-tiles.css" "$dest/oem-tiles.css"
 perl -0pi -e 's{(<link rel="stylesheet" href="style.css">)}{$1\n<link rel="stylesheet" href="oem-tiles.css">} == 1
   or die "sync-upstream: style.css <link> not found once in index.html\n"' "$dest/index.html"
 
+# Living photos: an opt-in wallpaper set, appended to upstream's catalog
+# before main.js reads it. See assets/platform/living.js.
+cp "$platform/living.js" "$dest/living.js"
+perl -0pi -e 's{(<script src="assets/wallpapers/catalog.js"></script>)}{$1\n<script src="living.js"></script>} == 1
+  or die "sync-upstream: catalog.js <script> not found once in index.html\n"' "$dest/index.html"
+
 # The one edit to upstream's own code: lift the nine-app Home limit. Fails the
 # sync if upstream's lines no longer match. See tools/patch-main.pl.
 perl "$here/tools/patch-main.pl" "$dest/main.js"

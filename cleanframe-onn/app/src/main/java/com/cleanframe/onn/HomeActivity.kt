@@ -36,6 +36,9 @@ class HomeActivity : AppCompatActivity() {
 
         val loader = WebViewAssetLoader.Builder()
             .setDomain(ASSET_DOMAIN)
+            // Living photos first: it answers only living-* names and returns
+            // null for everything else, which falls through to the APK assets.
+            .addPathHandler("/assets/web/assets/", LivingPathHandler(this))
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .addPathHandler("/icon/", IconPathHandler(this))
             .build()
@@ -48,7 +51,8 @@ class HomeActivity : AppCompatActivity() {
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
             settings.mediaPlaybackRequiresUserGesture = false
-            // Everything is local; no plaintext or cross-origin loads needed.
+            // Everything the page loads is local. Living photos are fetched
+            // by LivingPhotos in Kotlin, never by the page itself.
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
@@ -88,6 +92,12 @@ class HomeActivity : AppCompatActivity() {
                     return true
                 }
             }
+        }
+
+        // Tell the page when Living photos arrive, change or are removed; it
+        // reloads itself once Home is showing, so nothing jumps mid-menu.
+        LivingPhotos.onChanged = {
+            web.evaluateJavascript("window.__cleanframeLivingChanged && window.__cleanframeLivingChanged()", null)
         }
 
         setContentView(web)
@@ -139,6 +149,8 @@ class HomeActivity : AppCompatActivity() {
         hideSystemBars()
         web.onResume()
         web.requestFocus()
+        // Daily refresh, only if the owner has switched Living photos on.
+        LivingPhotos.refreshIfDue(this)
     }
 
     override fun onPause() {
@@ -147,6 +159,7 @@ class HomeActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        LivingPhotos.onChanged = null
         web.destroy()
         super.onDestroy()
     }

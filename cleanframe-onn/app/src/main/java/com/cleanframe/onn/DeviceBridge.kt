@@ -204,6 +204,23 @@ class DeviceBridge(private val context: Context) {
     @JavascriptInterface
     fun listSources(): String = JSONArray().toString()
 
+    // ---------------------------------------------------------- living photos
+
+    /** Living photos in upstream's wallpaper shape; `[]` while off. Read once at page load. */
+    @JavascriptInterface
+    fun livingCatalog(): String = LivingPhotos.catalog(context)
+
+    /** `{ enabled, busy, count, updated, error }` for the Settings row. */
+    @JavascriptInterface
+    fun livingStatus(): String = LivingPhotos.status(context)
+
+    /** The owner's opt-in switch. On fetches a set now; off deletes it. */
+    @JavascriptInterface
+    fun setLiving(on: Boolean): String {
+        LivingPhotos.setEnabled(context, on)
+        return LivingPhotos.status(context)
+    }
+
     // ----------------------------------------------------------------- helpers
 
     /** Prefer a leanback entry, fall back to the phone launcher entry. */

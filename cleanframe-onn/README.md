@@ -41,12 +41,47 @@ upstream app/config.xml (Tizen)     ->  REPLACED  (AndroidManifest.xml)
 | `IconPathHandler.kt` | Serves installed-app banners as `/icon/<package>.png` |
 | `assets/platform/device.js` | ES5 shim re-exposing the bridge as `window.FrameDevice`, so `main.js` is untouched |
 | `HomeGuardService.kt` | Accessibility service that routes HOME to CleanFrame and covers the stock home screen |
-| `tools/patch-main.pl` | The only edits to `main.js`: Home cap 9 -> 24, a HOME hook, Google TV labels |
+| `LivingPhotos.kt` | Opt-in Living photos: fetches the daily set and renders each photo's thumbnail, panel and blur materials on the TV |
+| `LivingPathHandler.kt` | Serves Living photos at the wallpaper paths `main.js` already uses |
+| `assets/platform/living.js` | Adds Living photos to upstream's wallpaper catalog and drives the Settings switch |
+| `tools/patch-main.pl` | The only edits to `main.js`: Home cap 9 -> 24, a HOME hook, OEM tiles, the Living photos switch, Google TV labels |
 | `tools/sync-upstream.sh` | Fetches upstream `app/` at the pinned tag, swaps in the Android `device.js` |
 
 Assets are served over the virtual origin `https://appassets.androidplatform.net`
 rather than `file://`, because CleanFrame persists preferences in `localStorage`
 and Web Storage on a `file://` document is unreliable on modern WebView.
+
+## Living photos (opt-in)
+
+*Settings → Background → Living photos* adds a fresh set of wallpapers each
+day, weighted towards nature, landscape and architecture:
+
+- **Cleveland Museum of Art Open Access**: CC0 paintings. Four cityscapes and
+  buildings (Venice, Florence, bridges, castles, harbours, villages) and three
+  landscapes, picked by title. Portraits, religious and mythological scenes,
+  and paintings photographed in their frames are skipped.
+- **NASA Image and Video Library**: three photographs of Earth from orbit
+  (Himalayas, Patagonia, glaciers, deserts, reefs), astronaut and Landsat
+  imagery only. Ground photos of people and hardware are skipped.
+
+Each photo becomes an ordinary CleanFrame wallpaper: it shows in the picker
+under its title, gets its own blur and frost materials and ink, and the first
+one is applied when the feature is switched on. With a Living photo selected,
+rotation moves through Living photos only.
+
+**Privacy.** It is **off by default**, and while off the app makes no network
+request at all, as before. This is the only reason the APK now declares
+`INTERNET`. When on, `LivingPhotos.kt` contacts exactly four hosts, over
+HTTPS only, with no account, key or identifier beyond a generic user agent:
+`openaccess-api.clevelandart.org`, `openaccess-cdn.clevelandart.org`,
+`images-api.nasa.gov` and `images-assets.nasa.gov`. It refreshes once a day
+when Home is opened, and retries no more than every 30 minutes after a failure.
+The web page itself still loads nothing from the internet. Switching it off
+deletes the downloaded set.
+
+The idea, and these two sources, come from
+[Aura](https://github.com/cookedzera/aura-tv) (MIT). No Aura code or images are
+included.
 
 ## Build
 
