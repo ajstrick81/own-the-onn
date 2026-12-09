@@ -40,12 +40,16 @@ class AerialPlayer(
     private var url: String? = null
     private var resumed = false
 
+    /** Where each aerial was left, so a rotation back to it carries on instead of restarting. */
+    private val positions = HashMap<String, Long>()
+
     /** Show this aerial, or none. Main thread only. */
     fun show(videoUrl: String?) {
         val wanted = videoUrl?.takeIf {
             runCatching { Uri.parse(it) }.getOrNull()?.let { u -> u.scheme == "https" && u.host == "sylvan.apple.com" } == true
         }
         if (wanted == url) return
+        url?.let { old -> player?.let { p -> positions[old] = p.currentPosition } }
         url = wanted
         if (wanted == null) {
             player?.let { it.stop(); it.clearMediaItems() }
@@ -54,7 +58,7 @@ class AerialPlayer(
         }
         val p = player ?: create().also { player = it }
         onPlaying(false)
-        p.setMediaItem(MediaItem.fromUri(wanted))
+        p.setMediaItem(MediaItem.fromUri(wanted), positions[wanted] ?: 0L)
         p.prepare()
         p.playWhenReady = resumed
     }

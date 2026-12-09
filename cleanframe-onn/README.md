@@ -45,7 +45,7 @@ upstream app/config.xml (Tizen)     ->  REPLACED  (AndroidManifest.xml)
 | `AerialPlayer.kt` | Plays a Living aerial behind the transparent WebView (Media3, cached) |
 | `LivingPathHandler.kt` | Serves Living photos at the wallpaper paths `main.js` already uses |
 | `assets/platform/living.js` | Adds Living photos to upstream's wallpaper catalog, drives the Settings switch, the caption and the aerial hand-off |
-| `tools/patch-main.pl` | The only edits to `main.js`: Home cap 9 -> 24, a HOME hook, OEM tiles, the Living photos switch, Google TV labels |
+| `tools/patch-main.pl` | The only edits to `main.js`: Home cap 9 -> 24, a HOME hook, OEM tiles, the Living photos switch and 30-second alternating rotation, Google TV labels |
 | `tools/sync-upstream.sh` | Fetches upstream `app/` at the pinned tag, swaps in the Android `device.js` |
 
 Assets are served over the virtual origin `https://appassets.androidplatform.net`
@@ -71,9 +71,14 @@ weighted towards nature, landscape and architecture. About sixteen a day:
   Earth from orbit. Ground photos of people and hardware are skipped.
 
 Each one is an ordinary CleanFrame wallpaper: it is in the picker under its
-title, gets its own blur and frost glass, and the first is applied when the
-feature is switched on. A small caption bottom right on Home gives its title,
-place and photographer or collection. With a Living wallpaper selected,
+title, gets its own blur and frost glass, and a small caption bottom right on
+Home gives its title, place and photographer or collection.
+
+Switching the feature on starts on an aerial and sets *Rotation* to the new
+**Every 30 seconds**: aerial, photo, aerial, photo, each kind working through
+its own list, and each aerial picking up where it left off rather than
+replaying its first half-minute. Any other interval works too, and the owner
+can change it in *Rotation* as usual. With a Living wallpaper selected,
 rotation moves through Living wallpapers only.
 
 For an aerial, the glass and the picker use a still frame, taken without

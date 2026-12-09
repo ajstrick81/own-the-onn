@@ -102,9 +102,25 @@ swap('oem focus name',
 # let living.js redraw Settings when a fetch starts or ends.
 swap('living next wall',
     q~function wallIndex(id) {~,
-    q~function nextWall(id) { var cur = wall(id), pool = WALLS.filter(function (w) { return !!w.living === !!(cur && cur.living); }), i = 0, k;~
-    . q~ for (k = 0; k < pool.length; k++) if (pool[k].id === id) i = k; return pool.length ? pool[(i + 1) % pool.length].id : WALLS[0].id; }~
+    q~var livingLast = {}; function nextWall(id) { var cur = wall(id), pool = WALLS.filter(function (w) { return !!w.living === !!(cur && cur.living); }), i = 0, k, n;~
+    . q~ for (k = 0; k < pool.length; k++) if (pool[k].id === id) i = k;~
+    . q~ if (!pool.length) return WALLS[0].id;~
+    # Living wallpapers alternate aerial and still, each kind stepping through
+    # its own list from where it was last shown.
+    . q~ if (cur && cur.living) { livingLast[!!cur.video] = id; n = pool.filter(function (w) { return !!w.video !== !!cur.video; });~
+    . q~ if (n.length) { i = -1; for (k = 0; k < n.length; k++) if (n[k].id === livingLast[!cur.video]) i = k; return n[(i + 1) % n.length].id; } }~
+    . q~ return pool[(i + 1) % pool.length].id; }~
     . q~ function wallIndex(id) {~);
+
+# A 30-second interval, made for Living photos (aerial 30 s, photo 30 s).
+swap('living 30s rotation',
+    q~{ id: '5', name: 'Every 5 minutes', min: 5 },~,
+    q~{ id: '30s', name: 'Every 30 seconds', min: .5 }, { id: '5', name: 'Every 5 minutes', min: 5 },~);
+
+# Let living.js choose that interval when the feature is first switched on.
+swap('living rotation hook',
+    q~function applyRotation(value) {~,
+    q~window.__cleanframeRotation = function (value) { applyRotation(value); after(); }; function applyRotation(value) {~);
 
 swap('living rotation on open',
     q~initial.wall = WALLS[(wallIndex(initial.wall) + 1) % WALLS.length].id;~,

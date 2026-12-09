@@ -168,7 +168,16 @@
     if (!apply || !living.length || !window.ShoreQA || !window.ShoreQA.look) return;
     try {
       window.localStorage.removeItem(APPLY_KEY);
-      window.ShoreQA.look({ bg: 'photo', wall: living[0].id });
+      /* Start on an aerial if there is one, and alternate aerial and photo
+         every 30 seconds. Both stay ordinary settings the owner can change. */
+      var first = living.filter(function (w) { return w.video; })[0] || living[0];
+      window.ShoreQA.look({ bg: 'photo', wall: first.id });
+      var tries = 0;
+      (function rotate() {
+        if (window.ShoreQA.ready() && window.ShoreQA.state().wall === first.id) {
+          if (typeof window.__cleanframeRotation === 'function') window.__cleanframeRotation('30s');
+        } else if (++tries < 100) setTimeout(rotate, 100);
+      }());
     } catch (e) { /* leave the owner's wallpaper as it was */ }
   });
 }());
