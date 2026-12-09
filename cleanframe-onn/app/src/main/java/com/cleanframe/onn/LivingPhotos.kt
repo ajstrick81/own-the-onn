@@ -24,15 +24,22 @@ import kotlin.math.min
 import kotlin.random.Random
 
 /**
- * Living photos: an opt-in, daily-refreshed set of wallpapers from two public
- * collections, weighted towards nature, landscape and architecture.
+ * Living photos: an opt-in, daily-refreshed set of wallpapers, weighted
+ * towards nature, landscape and architecture.
  *
  *  - Cleveland Museum of Art Open Access: CC0 paintings. Landscapes, and
  *    cityscapes and buildings (bridges, castles, Venice, Rome, harbours).
  *  - NASA Image and Video Library: Earth from orbit (mountains, glaciers,
  *    deserts, coasts). NASA imagery is generally not copyrighted.
+ *  - Bing's photo of the day and Windows Spotlight: Microsoft's curated
+ *    photographs of places, with place and photographer. Copyright their
+ *    photographers; shown on the owner's TV as Microsoft serves them, never
+ *    copied into this repository.
+ *  - Apple's aerial videos: slow-motion landscapes and cityscapes, played
+ *    behind the tiles by [AerialPlayer]. Only a still frame is rendered here,
+ *    for the glass materials and the picker.
  *
- * The idea, and the two sources, come from Aura (github.com/cookedzera/aura-tv,
+ * The idea, and these sources, come from Aura (github.com/cookedzera/aura-tv,
  * MIT). No Aura code or images are copied; this is written for CleanFrame's
  * wallpaper format.
  *
@@ -59,14 +66,17 @@ object LivingPhotos {
 
     private const val REFRESH_MS = 24L * 60 * 60 * 1000
     private const val RETRY_MS = 30L * 60 * 1000
-    private const val USER_AGENT = "CleanFrame-onn (Android TV home screen)"
+    const val USER_AGENT = "CleanFrame-onn (Android TV home screen)"
     private const val MAX_IMAGE_BYTES = 12 shl 20
     private const val MAX_JSON_BYTES = 4 shl 20
 
     /** How many of each kind one refresh aims for. Architecture is weighted up on purpose. */
-    private const val MUSEUM_NATURE = 3
-    private const val MUSEUM_ARCHITECTURE = 4
-    private const val NASA_EARTH = 3
+    private const val MUSEUM_NATURE = 2
+    private const val MUSEUM_ARCHITECTURE = 3
+    private const val NASA_EARTH = 2
+    private const val BING = 3
+    private const val SPOTLIGHT = 3
+    private const val AERIALS = 3
 
     private val SUFFIXES = listOf(
         "", "-thumb", "-panel", "-study-soft", "-field-blur", "-field-clear", "-field-frost"
@@ -103,6 +113,17 @@ object LivingPhotos {
         return runCatching { f.readText() }.getOrNull() ?: "[]"
     }
 
+    /** The aerial video behind a Living wallpaper id, or null if it is a still photo (or unknown). */
+    fun videoUrl(c: Context, id: String?): String? {
+        if (id.isNullOrEmpty() || !id.startsWith(ID_PREFIX)) return null
+        val list = runCatching { JSONArray(catalog(c)) }.getOrNull() ?: return null
+        for (i in 0 until list.length()) {
+            val e = list.optJSONObject(i) ?: continue
+            if (e.optString("id") == id) return e.optString("video").takeIf { it.startsWith("https://sylvan.apple.com/") }
+        }
+        return null
+    }
+
     fun status(c: Context): String {
         val p = prefs(c)
         val count = runCatching { JSONArray(catalog(c)).length() }.getOrDefault(0)
@@ -123,6 +144,7 @@ object LivingPhotos {
         } else {
             worker.execute {
                 root(app).deleteRecursively()
+                AerialPlayer.clearCache(app)
                 prefs(app).edit().remove(KEY_UPDATED).apply()
                 notifyChanged()
             }
@@ -170,7 +192,10 @@ object LivingPhotos {
         val credit: String,
         val source: String,
         val theme: String,
-        val url: String
+        val url: String,
+        val place: String = "",
+        /** Set for an aerial: [url] is then the video, and only a still frame is rendered. */
+        val video: Boolean = false
     )
 
     private class Rendered(val pick: Pick, val metrics: Metrics)
@@ -185,6 +210,12 @@ object LivingPhotos {
             .onFailure { Log.w(TAG, "Museum (nature) failed", it) }
         runCatching { picks += nasa(seen, NASA_EARTH) }
             .onFailure { Log.w(TAG, "NASA failed", it) }
+        runCatching { picks += bing(seen, BING) }
+            .onFailure { Log.w(TAG, "Bing failed", it) }
+        runCatching { picks += spotlight(seen, SPOTLIGHT) }
+            .onFailure { Log.w(TAG, "Spotlight failed", it) }
+        runCatching { picks += aerials(c, AERIALS) }
+            .onFailure { Log.w(TAG, "Aerials failed", it) }
 
         val next = File(root(c), "next").apply { deleteRecursively(); mkdirs() }
         val done = ArrayList<Rendered>()
@@ -243,6 +274,8 @@ object LivingPhotos {
             .put("theme", r.pick.theme)
             .put("source", r.pick.source)
             .put("credit", r.pick.credit)
+            .put("place", r.pick.place)
+            .apply { if (r.pick.video) put("video", r.pick.url) }
     }
 
     // ------------------------------------------------- Cleveland Museum of Art
@@ -389,6 +422,136 @@ object LivingPhotos {
         return out
     }
 
+    // ------------------------------------------------- Bing and Spotlight
+
+    /** Microsoft's sets lean to places; skip the days a photo is mainly an animal. */
+    private val ANIMAL = Regex(
+        """\b(bears?|penguins?|owls?|fox(es)?|birds?|deer|whales?|dolphins?|seals?|puffins?|kittens?|cats?|dogs?|puppies|elephants?|giraffes?|monkeys?|lions?|tigers?|wolf|wolves|butterfl\w+|frogs?|turtles?|squirrels?|otters?|leopards?|cheetahs?|zebras?|koalas?|pandas?|flamingos?|pelicans?|eagles?|hummingbirds?|bees?|insects?|sloths?|lemurs?|beavers?|moose|bison|reindeer|caribou|macaques?|gorillas?|orangutans?|jellyfish|octopus|sharks?|crabs?)\b""",
+        RegexOption.IGNORE_CASE
+    )
+
+    private fun bing(seen: MutableSet<String>, want: Int): List<Pick> {
+        val out = ArrayList<Pick>()
+        val images = JSONObject(getText("https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=en-US"))
+            .optJSONArray("images") ?: return out
+        for (o in (0 until images.length()).mapNotNull { images.optJSONObject(it) }.shuffled()) {
+            if (out.size >= want) break
+            val base = o.optString("urlbase")
+            val copyright = o.optString("copyright")
+            if (!base.startsWith("/th?id=") || "b:$base" in seen) continue
+            // "Fisherman's Bastion overlooking the Danube, Budapest, Hungary (© ZoltanGabor/Getty Images)"
+            val place = copyright.substringBefore(" (©").trim()
+            val who = copyright.substringAfter("(©", "").removeSuffix(")").trim()
+            if (place.isEmpty() || ANIMAL.containsMatchIn(place)) continue
+            seen += "b:$base"
+            out += Pick(
+                title = shorten(o.optString("title").ifBlank { place }),
+                credit = (if (who.isEmpty()) "" else "Photo © $who · ") + "Bing",
+                source = "Bing",
+                theme = "place",
+                url = "https://www.bing.com${base}_UHD.jpg",
+                place = shorten(place, 90)
+            )
+        }
+        return out
+    }
+
+    private fun spotlight(seen: MutableSet<String>, want: Int): List<Pick> {
+        val out = ArrayList<Pick>()
+        repeat(2) {
+            if (out.size >= want) return out
+            val items = JSONObject(getText(
+                "https://fd.api.iris.microsoft.com/v4/api/selection?placement=88000820&bcnt=4&fmt=json&country=US&locale=en-US"
+            )).optJSONObject("batchrsp")?.optJSONArray("items") ?: return out
+            for (i in 0 until items.length()) {
+                if (out.size >= want) break
+                val ad = runCatching { JSONObject(items.optJSONObject(i)?.optString("item").orEmpty()).optJSONObject("ad") }
+                    .getOrNull() ?: continue
+                val url = ad.optJSONObject("landscapeImage")?.optString("asset").orEmpty()
+                if (!url.startsWith("https://") || "s:$url" in seen) continue
+                // "Tsumekizaki Lighthouse, Japan\r\n© d3_plus ... / Getty Images\r\nRight-click to learn more"
+                val place = ad.optString("iconHoverText").lineSequence().firstOrNull()?.trim().orEmpty()
+                val who = ad.optString("copyright").removePrefix("©").trim()
+                if (place.isEmpty() || ANIMAL.containsMatchIn(place)) continue
+                seen += "s:$url"
+                out += Pick(
+                    title = shorten(ad.optString("title").ifBlank { place }),
+                    credit = (if (who.isEmpty()) "" else "Photo © $who · ") + "Windows Spotlight",
+                    source = "Windows Spotlight",
+                    theme = "place",
+                    url = url,
+                    place = shorten(place, 90)
+                )
+            }
+            pause()
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------ aerials
+
+    /**
+     * Three of Apple's landscape and cityscape aerials (res/raw/aerials.json),
+     * different places each, rotating day to day.
+     */
+    private fun aerials(c: Context, want: Int): List<Pick> {
+        val list = c.resources.openRawResource(R.raw.aerials).bufferedReader().use { JSONObject(it.readText()) }
+            .optJSONArray("videos") ?: return emptyList()
+        val all = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+            .filter { it.optString("url").startsWith("https://sylvan.apple.com/") }
+        val out = ArrayList<Pick>()
+        val places = HashSet<String>()
+        for (v in all.shuffled()) {
+            if (out.size >= want) break
+            val label = v.optString("label")
+            if (!places.add(label)) continue
+            val type = v.optString("type")
+            out += Pick(
+                title = label + if (v.optString("time") == "night") " at night" else " from above",
+                credit = "Aerial video · Apple",
+                source = "Apple aerials",
+                theme = if (type == "cityscape") "architecture" else "nature",
+                url = v.optString("url"),
+                video = true
+            )
+        }
+        return out
+    }
+
+    /**
+     * A still from an aerial without downloading it. Apple's .mov files keep
+     * their index (moov) at the end, so fetch the first few megabytes and the
+     * last two into a sparse file at their real offsets: about 10 MB of a
+     * 250 MB clip is then a valid file for MediaMetadataRetriever.
+     */
+    private fun aerialStill(url: String, dir: File): Bitmap {
+        val tmp = File(dir, "aerial.tmp")
+        try {
+            val head = getRange(url, 0, AERIAL_HEAD - 1)
+            val total = head.second
+            require(total > AERIAL_HEAD + AERIAL_TAIL) { "unexpected length $total" }
+            val tail = getRange(url, total - AERIAL_TAIL, total - 1).first
+            java.io.RandomAccessFile(tmp, "rw").use { f ->
+                f.setLength(total)
+                f.seek(0); f.write(head.first)
+                f.seek(total - AERIAL_TAIL); f.write(tail)
+            }
+            val mmr = android.media.MediaMetadataRetriever()
+            try {
+                mmr.setDataSource(tmp.absolutePath)
+                return mmr.getFrameAtTime(4_000_000L, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC)
+                    ?: throw IllegalArgumentException("no frame")
+            } finally {
+                runCatching { mmr.release() }
+            }
+        } finally {
+            tmp.delete()
+        }
+    }
+
+    private const val AERIAL_HEAD = 8L shl 20
+    private const val AERIAL_TAIL = 2L shl 20
+
     // -------------------------------------------------------------- rendering
 
     private class Metrics(val tone: String, val topRight: String, val bottom: String, val frostVeil: Double)
@@ -398,6 +561,7 @@ object LivingPhotos {
      * missing, too small or the wrong shape, so the caller simply skips it.
      */
     private fun render(pick: Pick, id: String, dir: File): Metrics {
+        if (pick.video) return renderBitmap(aerialStill(pick.url, dir), id, dir)
         val bytes = getBytes(pick.url, MAX_IMAGE_BYTES)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
@@ -414,8 +578,14 @@ object LivingPhotos {
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }) ?: throw IllegalArgumentException("undecodable")
 
-        require(!framedOnWall(src)) { "photographed in its frame" }
+        // Only museum images can be an object photographed on a wall; a snowy
+        // Bing landscape can have white corners too.
+        if (pick.source == "Cleveland Museum of Art") require(!framedOnWall(src)) { "photographed in its frame" }
+        return renderBitmap(src, id, dir)
+    }
 
+    /** Write the seven files for one wallpaper from its full-size picture, and measure its ink. */
+    private fun renderBitmap(src: Bitmap, id: String, dir: File): Metrics {
         val photo = cover(src, 1920, 1080)
         if (photo !== src) src.recycle()
         try {
@@ -559,16 +729,29 @@ object LivingPhotos {
     // ------------------------------------------------------------------- HTTP
 
     /** Only these hosts are ever contacted, and only over HTTPS. */
-    private val ALLOWED_HOSTS = setOf(
+    val ALLOWED_HOSTS = setOf(
         "openaccess-api.clevelandart.org",
         "openaccess-cdn.clevelandart.org",
         "images-api.nasa.gov",
-        "images-assets.nasa.gov"
+        "images-assets.nasa.gov",
+        "www.bing.com",
+        "fd.api.iris.microsoft.com",
+        "res.public.onecdn.static.microsoft",
+        "sylvan.apple.com"
     )
 
     private fun getText(url: String): String = String(getBytes(url, MAX_JSON_BYTES), Charsets.UTF_8)
 
-    private fun getBytes(url: String, limit: Int): ByteArray {
+    private fun getBytes(url: String, limit: Int): ByteArray = fetch(url, limit, null).first
+
+    /** Bytes [from]..[to] of a file, and the file's total length from Content-Range. */
+    private fun getRange(url: String, from: Long, to: Long): Pair<ByteArray, Long> {
+        val (bytes, total) = fetch(url, (to - from + 1).toInt() + 1, "bytes=$from-$to")
+        require(bytes.size.toLong() == to - from + 1 && total > 0) { "short range" }
+        return bytes to total
+    }
+
+    private fun fetch(url: String, limit: Int, range: String?): Pair<ByteArray, Long> {
         val u = URL(url)
         require(u.protocol == "https" && u.host in ALLOWED_HOSTS) { "host not allowed: ${u.host}" }
         val conn = u.openConnection() as HttpURLConnection
@@ -577,8 +760,10 @@ object LivingPhotos {
             conn.readTimeout = 30_000
             conn.instanceFollowRedirects = false
             conn.setRequestProperty("User-Agent", USER_AGENT)
+            if (range != null) conn.setRequestProperty("Range", range)
             val code = conn.responseCode
-            if (code != 200) throw java.io.IOException("HTTP $code for ${u.host}")
+            if (code != (if (range != null) 206 else 200)) throw java.io.IOException("HTTP $code for ${u.host}")
+            val total = conn.getHeaderField("Content-Range")?.substringAfterLast('/')?.toLongOrNull() ?: -1L
             conn.inputStream.use { input ->
                 val out = ByteArrayOutputStream()
                 val buf = ByteArray(64 * 1024)
@@ -588,7 +773,7 @@ object LivingPhotos {
                     out.write(buf, 0, n)
                     if (out.size() > limit) throw java.io.IOException("response too large")
                 }
-                return out.toByteArray()
+                return out.toByteArray() to total
             }
         } finally {
             conn.disconnect()
@@ -597,9 +782,9 @@ object LivingPhotos {
 
     private fun enc(s: String) = URLEncoder.encode(s, "UTF-8")
 
-    private fun shorten(s: String): String {
+    private fun shorten(s: String, max: Int = 48): String {
         val clean = s.replace(Regex("""\s+"""), " ").trim()
-        return if (clean.length <= 48) clean else clean.take(47).trimEnd(' ', ',', ';', ':') + "…"
+        return if (clean.length <= max) clean else clean.take(max - 1).trimEnd(' ', ',', ';', ':') + "…"
     }
 
     /** Be gentle with the public APIs. */

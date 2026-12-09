@@ -131,6 +131,13 @@ swap('living settings hint',
     q~selected.action === 'background.rotation' ? 'Choose a rotation interval' : 'Open on the TV';~,
     q~selected.action === 'background.rotation' ? 'Choose a rotation interval' : selected.action === 'background.living' ? window.CleanFrameLiving.hint() : 'Open on the TV';~);
 
+# Tell living.js which wallpaper is now on screen, so it can start or stop an
+# aerial video behind the page and update the place/credit caption.
+swap('living shown hook',
+    q~S.wallShown = look.wall; S.wallPending = null; S.wallError = null;~,
+    q~S.wallShown = look.wall; S.wallPending = null; S.wallError = null;~
+    . q~ if (window.__cleanframeShown) window.__cleanframeShown(look, !!previewOnly);~);
+
 swap('living redraw hook',
     q~function after() {~,
     q~window.__cleanframeAfter = function () { after(); }; function after() {~);

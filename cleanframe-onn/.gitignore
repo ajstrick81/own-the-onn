@@ -13,3 +13,6 @@ app/src/main/assets/web/
 keystore.properties
 *.jks
 *.keystore
+
+# Android resources, not captures: the repo root ignores every raw/ folder.
+!app/src/main/res/raw/

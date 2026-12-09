@@ -27,6 +27,7 @@ import androidx.webkit.WebViewAssetLoader
 class HomeActivity : AppCompatActivity() {
 
     private lateinit var web: WebView
+    private lateinit var aerial: AerialPlayer
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -43,8 +44,13 @@ class HomeActivity : AppCompatActivity() {
             .addPathHandler("/icon/", IconPathHandler(this))
             .build()
 
+        // Living photos' aerials play on this surface, under the WebView. The
+        // page is opaque except while an aerial is showing, when it clears its
+        // photo layer so the video shows through behind the tiles.
+        val videoSurface = android.view.SurfaceView(this)
+
         web = WebView(this).apply {
-            setBackgroundColor(android.graphics.Color.BLACK)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
 
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
@@ -65,7 +71,7 @@ class HomeActivity : AppCompatActivity() {
             isHorizontalScrollBarEnabled = false
             isVerticalScrollBarEnabled = false
 
-            addJavascriptInterface(DeviceBridge(this@HomeActivity), BRIDGE_NAME)
+            addJavascriptInterface(DeviceBridge(this@HomeActivity) { url -> aerial.show(url) }, BRIDGE_NAME)
 
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
@@ -100,7 +106,15 @@ class HomeActivity : AppCompatActivity() {
             web.evaluateJavascript("window.__cleanframeLivingChanged && window.__cleanframeLivingChanged()", null)
         }
 
-        setContentView(web)
+        aerial = AerialPlayer(this, videoSurface) { playing ->
+            web.evaluateJavascript("window.__cleanframeVideo && window.__cleanframeVideo($playing)", null)
+        }
+
+        setContentView(android.widget.FrameLayout(this).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            addView(videoSurface)
+            addView(web)
+        })
         hideSystemBars()
         web.loadUrl("https://$ASSET_DOMAIN/assets/web/index.html")
         web.requestFocus()
@@ -148,18 +162,21 @@ class HomeActivity : AppCompatActivity() {
         super.onResume()
         hideSystemBars()
         web.onResume()
+        aerial.onResume()
         web.requestFocus()
         // Daily refresh, only if the owner has switched Living photos on.
         LivingPhotos.refreshIfDue(this)
     }
 
     override fun onPause() {
+        aerial.onPause()
         web.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
         LivingPhotos.onChanged = null
+        aerial.release()
         web.destroy()
         super.onDestroy()
     }

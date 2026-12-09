@@ -1,5 +1,6 @@
-/* Living photos: wallpapers from the Cleveland Museum of Art (CC0 paintings)
- * and NASA (Earth from orbit), weighted towards nature, landscape and
+/* Living photos: wallpapers from the Cleveland Museum of Art (CC0 paintings),
+ * NASA (Earth from orbit), Bing and Windows Spotlight (photographs of places)
+ * and Apple's aerial videos, weighted towards nature, landscape and
  * architecture, refreshed daily. Off until the owner turns it on in
  * Settings > Background.
  *
@@ -52,7 +53,7 @@
     label: function () { return status().enabled ? 'On' : 'Off'; },
     describe: function () {
       var s = status();
-      if (!s.enabled) return 'Museum and NASA photos daily. Uses internet.';
+      if (!s.enabled) return 'New photos and aerials daily. Uses internet.';
       if (s.busy) return 'Fetching today’s photos…';
       if (s.error && !s.count) return s.error;
       if (s.count && !living.length) return s.count + ' photos ready. Go Home to see them.';
@@ -72,6 +73,71 @@
       bridge.setLiving(on);
     }
   };
+
+  /* ---------------------------------------------------------------------
+     Aerials and captions. An aerial plays natively on a surface *under* the
+     WebView (AerialPlayer.kt); once its first frame is up, the page fades its
+     still frame out and clears its own background so the video shows behind
+     the tiles. Every Living wallpaper gets a quiet caption bottom right on
+     Home: title, place, and the photographer or collection.
+     --------------------------------------------------------------------- */
+  var byId = {};
+  living.forEach(function (w) { byId[w.id] = w; });
+  var videoId = '', caption = null;
+
+  var css = document.createElement('style');
+  css.textContent =
+    'html.living-video,html.living-video body,html.living-video .stage,html.living-video .stage .scene{background:transparent!important}' +
+    '.stage .photo{transition:opacity .9s ease}' +
+    'html.living-video .stage .photo{opacity:0}' +
+    '.living-caption{position:absolute;right:96px;bottom:30px;width:1000px;text-align:right;color:var(--br-ink,#f6f1e7);' +
+      'text-shadow:var(--br-shadow);opacity:0;transition:opacity .6s ease;pointer-events:none}' +
+    '.living-caption.is-on{opacity:1}' +
+    '.stage:not(.at-home) .living-caption,.stage:not(.l-dock) .living-caption,.stage:not(.bg-photo) .living-caption{opacity:0}' +
+    '.living-caption p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+    '.living-caption b{font-size:21px;font-weight:600}' +
+    '.living-caption span{font-size:19px;opacity:.86}' +
+    '.living-caption small{display:block;font-size:14px;line-height:1.3;opacity:.64;margin-top:3px}';
+  document.head.appendChild(css);
+
+  function text(tag, value) {
+    var el = document.createElement(tag); el.textContent = value; return el;
+  }
+  function setCaption(w) {
+    var stage = document.getElementById('stage');
+    if (!stage) return;
+    if (!caption) { caption = document.createElement('div'); caption.className = 'living-caption'; caption.setAttribute('aria-hidden', 'true'); }
+    if (caption.parentNode !== stage) stage.appendChild(caption);
+    while (caption.firstChild) caption.removeChild(caption.firstChild);
+    if (!w) { caption.className = 'living-caption'; return; }
+    /* One line of title and place, a smaller line of credit: kept low, below
+       the focused app's name, which follows the focused tile. */
+    var line = document.createElement('p');
+    line.appendChild(text('b', w.name));
+    if (w.place && w.place !== w.name) line.appendChild(text('span', '  ·  ' + w.place));
+    caption.appendChild(line);
+    if (w.credit) caption.appendChild(text('small', w.credit));
+    caption.className = 'living-caption is-on';
+  }
+  function setVideo(on) {
+    var root = document.documentElement;
+    root.className = root.className.replace(/(^|\s)living-video(?=\s|$)/g, '') + (on ? ' living-video' : '');
+  }
+
+  /* main.js (patched) calls this whenever a wallpaper is installed. */
+  window.__cleanframeShown = function (look, previewOnly) {
+    if (previewOnly || !look) return;
+    var w = look.bg === 'photo' ? byId[look.wall] || null : null;
+    var id = w && w.video ? w.id : '';
+    setCaption(w);
+    if (id !== videoId) {
+      setVideo(false);
+      videoId = id;
+      if (has('setBackdrop')) bridge.setBackdrop(id);
+    }
+  };
+  /* AerialPlayer calls this when the first frame is up, or playback stops. */
+  window.__cleanframeVideo = function (playing) { setVideo(!!playing && !!videoId); };
 
   /* Called by HomeActivity when the set starts or finishes fetching, changes
      or is removed. A new set needs a page reload, since main.js reads the

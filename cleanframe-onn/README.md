@@ -42,8 +42,9 @@ upstream app/config.xml (Tizen)     ->  REPLACED  (AndroidManifest.xml)
 | `assets/platform/device.js` | ES5 shim re-exposing the bridge as `window.FrameDevice`, so `main.js` is untouched |
 | `HomeGuardService.kt` | Accessibility service that routes HOME to CleanFrame and covers the stock home screen |
 | `LivingPhotos.kt` | Opt-in Living photos: fetches the daily set and renders each photo's thumbnail, panel and blur materials on the TV |
+| `AerialPlayer.kt` | Plays a Living aerial behind the transparent WebView (Media3, cached) |
 | `LivingPathHandler.kt` | Serves Living photos at the wallpaper paths `main.js` already uses |
-| `assets/platform/living.js` | Adds Living photos to upstream's wallpaper catalog and drives the Settings switch |
+| `assets/platform/living.js` | Adds Living photos to upstream's wallpaper catalog, drives the Settings switch, the caption and the aerial hand-off |
 | `tools/patch-main.pl` | The only edits to `main.js`: Home cap 9 -> 24, a HOME hook, OEM tiles, the Living photos switch, Google TV labels |
 | `tools/sync-upstream.sh` | Fetches upstream `app/` at the pinned tag, swaps in the Android `device.js` |
 
@@ -53,33 +54,58 @@ and Web Storage on a `file://` document is unreliable on modern WebView.
 
 ## Living photos (opt-in)
 
-*Settings → Background → Living photos* adds a fresh set of wallpapers each
-day, weighted towards nature, landscape and architecture:
+*Settings → Background → Living photos* fills Home with a fresh set each day,
+weighted towards nature, landscape and architecture. About sixteen a day:
 
-- **Cleveland Museum of Art Open Access**: CC0 paintings. Four cityscapes and
-  buildings (Venice, Florence, bridges, castles, harbours, villages) and three
-  landscapes, picked by title. Portraits, religious and mythological scenes,
-  and paintings photographed in their frames are skipped.
-- **NASA Image and Video Library**: three photographs of Earth from orbit
-  (Himalayas, Patagonia, glaciers, deserts, reefs), astronaut and Landsat
-  imagery only. Ground photos of people and hardware are skipped.
+- **Apple aerials** (3): slow-motion landscapes and cityscapes (Yosemite,
+  Patagonia, Iceland, Hong Kong at night…) playing **behind the tiles**, muted
+  and looping, on a native video surface under the page.
+- **Bing** (3) and **Windows Spotlight** (3): Microsoft's curated photographs
+  of places, with place and photographer. Days whose photo is mainly an animal
+  are skipped.
+- **Cleveland Museum of Art Open Access** (5): CC0 paintings, three of
+  cityscapes and buildings and two landscapes, picked by title. Portraits,
+  religious and mythological scenes, and paintings photographed in their
+  frames are skipped.
+- **NASA Image and Video Library** (2): astronaut and Landsat photographs of
+  Earth from orbit. Ground photos of people and hardware are skipped.
 
-Each photo becomes an ordinary CleanFrame wallpaper: it shows in the picker
-under its title, gets its own blur and frost materials and ink, and the first
-one is applied when the feature is switched on. With a Living photo selected,
-rotation moves through Living photos only.
+Each one is an ordinary CleanFrame wallpaper: it is in the picker under its
+title, gets its own blur and frost glass, and the first is applied when the
+feature is switched on. A small caption bottom right on Home gives its title,
+place and photographer or collection. With a Living wallpaper selected,
+rotation moves through Living wallpapers only.
 
-**Privacy.** It is **off by default**, and while off the app makes no network
-request at all, as before. This is the only reason the APK now declares
-`INTERNET`. When on, `LivingPhotos.kt` contacts exactly four hosts, over
-HTTPS only, with no account, key or identifier beyond a generic user agent:
-`openaccess-api.clevelandart.org`, `openaccess-cdn.clevelandart.org`,
-`images-api.nasa.gov` and `images-assets.nasa.gov`. It refreshes once a day
-when Home is opened, and retries no more than every 30 minutes after a failure.
-The web page itself still loads nothing from the internet. Switching it off
-deletes the downloaded set.
+For an aerial, the glass and the picker use a still frame, taken without
+downloading the clip: Apple's `.mov` files keep their index at the end, so the
+first 8 MB and last 2 MB go into a sparse file that `MediaMetadataRetriever`
+can read. Playback streams through an on-disk cache (1.5 GB, least recently
+used first), so a looping 8-minute clip (about 250 MB) downloads once.
 
-The idea, and these two sources, come from
+**Privacy and data.** It is **off by default**, and while off the app makes no
+network request at all, as before. This is the only reason the APK declares
+`INTERNET`. When on, it contacts only the hosts in `LivingPhotos.ALLOWED_HOSTS`
+over HTTPS (Cleveland Museum, NASA, `www.bing.com`,
+`fd.api.iris.microsoft.com`, `res.public.onecdn.static.microsoft`,
+`sylvan.apple.com`), with no account, key or identifier beyond a generic user
+agent. Photos refresh once a day, using about 60 MB; an aerial streams at about
+4 Mbit/s the first time it plays. Videos play only while Home is on screen.
+Switching it off deletes the photos and the video cache. The page itself still
+loads nothing from the internet.
+
+`sylvan.apple.com` is signed by Apple's own root certificates, which Android
+does not carry. `res/xml/network_security_config.xml` trusts Apple's three
+public roots (`res/raw/apple_root_ca*.cer`, SHA-256 in that file) for that one
+host only. Everything else uses Android's trust store, and cleartext is off.
+
+**Rights.** Cleveland's paintings are CC0 and NASA's imagery is generally not
+copyrighted. Bing, Spotlight and the aerials belong to Microsoft, their
+photographers and Apple: they are shown on the owner's TV as those services
+serve them, credited on screen, and never copied into this repository. The
+aerial URL list (`res/raw/aerials.json`) is the landscape and cityscape subset
+of [Aerial for Windows](https://github.com/AerialWindows/Aerial)' list (MIT).
+
+The idea, and these sources, come from
 [Aura](https://github.com/cookedzera/aura-tv) (MIT). No Aura code or images are
 included.
 
