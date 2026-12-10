@@ -26,7 +26,7 @@ work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
 echo "Fetching $CLEANFRAME_REPO at $CLEANFRAME_TAG ..."
-git -c advice.detachedHead=false clone --quiet --depth 1 \
+git -c advice.detachedHead=false -c core.autocrlf=false clone --quiet --depth 1 \
   --branch "$CLEANFRAME_TAG" "$CLEANFRAME_REPO" "$work/src"
 
 actual="$(git -C "$work/src" rev-parse HEAD)"
