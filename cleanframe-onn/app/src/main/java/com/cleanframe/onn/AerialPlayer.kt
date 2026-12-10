@@ -31,7 +31,7 @@ import java.util.concurrent.Executors
  * on a SurfaceView under the (transparent) WebView.
  *
  * Aerials are DOWNLOADED IN FULL to the TV before they play. Each day's
- * clips (2K HEVC, about 140-200 MB each) are fetched one at a time in the background
+ * clips (2K HEVC, about 140-270 MB each) are fetched one at a time in the background
  * by [download]; an aerial whose file isn't complete yet keeps showing its
  * still frame, and starts playing by itself once it is. Playback then reads
  * only from local storage, so it never stalls on the network. Clips that

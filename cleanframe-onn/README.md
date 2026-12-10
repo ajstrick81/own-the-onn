@@ -57,7 +57,7 @@ and Web Storage on a `file://` document is unreliable on modern WebView.
 *Settings → Background → Living photos* fills Home with a fresh set each day,
 weighted towards nature, landscape and architecture. About sixteen a day:
 
-- **Apple aerials** (3): slow-motion landscapes and cityscapes (Yosemite,
+- **Apple aerials** (6, each from a different place): slow-motion landscapes and cityscapes (Yosemite,
   Patagonia, Iceland, Hong Kong at night…) playing **behind the tiles**, muted
   and looping, on a native video surface under the page.
 - **Bing** (7, picked from its last 15 days) and **Windows Spotlight** (4):
@@ -82,13 +82,13 @@ downloading the clip: Apple's `.mov` files keep their index at the end, so the
 first 8 MB and last 2 MB go into a sparse file that `MediaMetadataRetriever`
 can read.
 
-**Aerials are saved to the TV before they play.** Each day's three clips
-(2K HEVC, about 140-200 MB each, 420-610 MB a day on coffey) download one at a time in the
+**Aerials are saved to the TV before they play.** Each day's six clips
+(2K HEVC, about 140-270 MB each, roughly 1-1.5 GB a day) download one at a time in the
 background into the app's private storage. An aerial plays only once its whole
 file is on the TV, and then reads only from local storage, so playback never
 waits on the network; until then its turn shows its still frame, and it starts
 playing by itself when the download finishes. Settings shows the progress
-("Saving aerials to the TV: 2 of 3, 45%"). A stopped download resumes where it
+("Saving aerials to the TV: 2 of 6, 45%"). A stopped download resumes where it
 left off the next time Home opens. Downloads stop rather than leave less than
 1 GB free on the TV. When a day's set is complete, the previous day's clips
 are deleted, so storage holds about one day's worth.
@@ -104,7 +104,7 @@ over HTTPS (NASA, `www.bing.com`,
 `fd.api.iris.microsoft.com`, `res.public.onecdn.static.microsoft`,
 `sylvan.apple.com`), with no account, key or identifier beyond a generic user
 agent. Photos refresh once a day, using about 60 MB, and the day's aerials
-about 0.4-0.6 GB more. Videos play only while Home is on screen. Switching it off
+about 1-1.5 GB more. Videos play only while Home is on screen. Switching it off
 stops any download and deletes the photos and saved aerials. The page itself still
 loads nothing from the internet.
 

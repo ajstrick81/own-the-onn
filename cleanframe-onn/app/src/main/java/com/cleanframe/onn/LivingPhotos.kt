@@ -72,7 +72,7 @@ object LivingPhotos {
     private const val NASA_EARTH = 2
     private const val BING = 7
     private const val SPOTLIGHT = 4
-    private const val AERIALS = 3
+    private const val AERIALS = 6
 
     private val SUFFIXES = listOf(
         "", "-thumb", "-panel", "-study-soft", "-field-blur", "-field-clear", "-field-frost"
