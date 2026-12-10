@@ -19,7 +19,8 @@
     </queries>
 
     <!-- Used only by Living photos (Settings > Background), which is off by
-         default. While it is off the app makes no network request. When on,
+         default. While it is off the app's own code makes no network request
+         (WebView still resolves three names at cold start; see README). When on,
          LivingPhotos.kt and AerialPlayer.kt contact only the hosts listed in
          LivingPhotos.ALLOWED_HOSTS, over HTTPS (res/xml/network_security_config.xml). -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -41,6 +42,16 @@
         android:supportsRtl="false"
         android:theme="@style/Theme.CleanFrame"
         android:networkSecurityConfig="@xml/network_security_config">
+
+        <!-- INTERNET exists only for Living photos (fetched in Kotlin). Holding it
+             also lets WebView's own Safe Browsing and metrics reach the network
+             from this UID; the page loads nothing remote, so turn both off. -->
+        <meta-data
+            android:name="android.webkit.WebView.EnableSafeBrowsing"
+            android:value="false" />
+        <meta-data
+            android:name="android.webkit.WebView.MetricsOptOut"
+            android:value="true" />
 
         <activity
             android:name=".HomeActivity"

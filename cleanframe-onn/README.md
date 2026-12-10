@@ -60,13 +60,9 @@ weighted towards nature, landscape and architecture. About sixteen a day:
 - **Apple aerials** (3): slow-motion landscapes and cityscapes (Yosemite,
   Patagonia, Iceland, Hong Kong at night…) playing **behind the tiles**, muted
   and looping, on a native video surface under the page.
-- **Bing** (3) and **Windows Spotlight** (3): Microsoft's curated photographs
-  of places, with place and photographer. Days whose photo is mainly an animal
-  are skipped.
-- **Cleveland Museum of Art Open Access** (5): CC0 paintings, three of
-  cityscapes and buildings and two landscapes, picked by title. Portraits,
-  religious and mythological scenes, and paintings photographed in their
-  frames are skipped.
+- **Bing** (7, picked from its last 15 days) and **Windows Spotlight** (4):
+  Microsoft's curated photographs of places, with place and photographer.
+  Days whose photo is mainly an animal are skipped.
 - **NASA Image and Video Library** (2): astronaut and Landsat photographs of
   Earth from orbit. Ground photos of people and hardware are skipped.
 
@@ -87,7 +83,7 @@ first 8 MB and last 2 MB go into a sparse file that `MediaMetadataRetriever`
 can read.
 
 **Aerials are saved to the TV before they play.** Each day's three clips
-(about 250-370 MB each, roughly 1 GB) download one at a time in the
+(2K HEVC, about 140-200 MB each, 420-610 MB a day on coffey) download one at a time in the
 background into the app's private storage. An aerial plays only once its whole
 file is on the TV, and then reads only from local storage, so playback never
 waits on the network; until then its turn shows its still frame, and it starts
@@ -97,14 +93,18 @@ left off the next time Home opens. Downloads stop rather than leave less than
 1 GB free on the TV. When a day's set is complete, the previous day's clips
 are deleted, so storage holds about one day's worth.
 
-**Privacy and data.** It is **off by default**, and while off the app makes no
-network request at all, as before. This is the only reason the APK declares
-`INTERNET`. When on, it contacts only the hosts in `LivingPhotos.ALLOWED_HOSTS`
-over HTTPS (Cleveland Museum, NASA, `www.bing.com`,
+**Privacy and data.** It is **off by default**, and while off the app's own
+code makes no network request. This is the only reason the APK declares
+`INTERNET` (Media3 also merges in `ACCESS_NETWORK_STATE`). One caveat measured
+on coffey: once the app holds `INTERNET`, each cold start of the WebView makes
+three DNS lookups (about 300 bytes, no connection follows) even with the
+feature off; WebView Safe Browsing and metrics are disabled in the manifest
+and did not change this, so the names are still to be identified. When on, it contacts only the hosts in `LivingPhotos.ALLOWED_HOSTS`
+over HTTPS (NASA, `www.bing.com`,
 `fd.api.iris.microsoft.com`, `res.public.onecdn.static.microsoft`,
 `sylvan.apple.com`), with no account, key or identifier beyond a generic user
 agent. Photos refresh once a day, using about 60 MB, and the day's aerials
-about 1 GB more. Videos play only while Home is on screen. Switching it off
+about 0.4-0.6 GB more. Videos play only while Home is on screen. Switching it off
 stops any download and deletes the photos and saved aerials. The page itself still
 loads nothing from the internet.
 
@@ -113,8 +113,7 @@ does not carry. `res/xml/network_security_config.xml` trusts Apple's three
 public roots (`res/raw/apple_root_ca*.cer`, SHA-256 in that file) for that one
 host only. Everything else uses Android's trust store, and cleartext is off.
 
-**Rights.** Cleveland's paintings are CC0 and NASA's imagery is generally not
-copyrighted. Bing, Spotlight and the aerials belong to Microsoft, their
+**Rights.** NASA's imagery is generally not copyrighted. Bing, Spotlight and the aerials belong to Microsoft, their
 photographers and Apple: they are shown on the owner's TV as those services
 serve them, credited on screen, and never copied into this repository. The
 aerial URL list (`res/raw/aerials.json`) is the landscape and cityscape subset

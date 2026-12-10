@@ -31,7 +31,7 @@ import java.util.concurrent.Executors
  * on a SurfaceView under the (transparent) WebView.
  *
  * Aerials are DOWNLOADED IN FULL to the TV before they play. Each day's
- * clips (about 250-370 MB each) are fetched one at a time in the background
+ * clips (2K HEVC, about 140-200 MB each) are fetched one at a time in the background
  * by [download]; an aerial whose file isn't complete yet keeps showing its
  * still frame, and starts playing by itself once it is. Playback then reads
  * only from local storage, so it never stalls on the network. Clips that
@@ -53,6 +53,16 @@ class AerialPlayer(
     /** What is actually loaded in the player: [requested], once it is on disk. */
     private var url: String? = null
     private var resumed = false
+
+    /**
+     * Frames released in a row at a steady pace since the current clip was
+     * loaded. Written on the playback thread; reset from the main thread.
+     * On coffey the first frame after a seek is followed by a ~0.85 s stall
+     * and a few uneven frames, so the page keeps the still photo up until
+     * playback has settled (see [STEADY_FRAMES]) rather than at first frame.
+     */
+    @Volatile private var steady = 0
+    @Volatile private var lastReleaseNs = 0L
 
     /** Where each aerial was left, so a rotation back to it carries on instead of restarting. */
     private val positions = HashMap<String, Long>()
@@ -79,6 +89,8 @@ class AerialPlayer(
         }
         val p = player ?: create().also { player = it }
         onPlaying(false)
+        steady = 0
+        lastReleaseNs = 0L
         p.setMediaItem(MediaItem.fromUri(wanted), positions[wanted] ?: 0L)
         p.prepare()
         p.playWhenReady = resumed
@@ -113,8 +125,15 @@ class AerialPlayer(
                 volume = 0f
                 repeatMode = Player.REPEAT_MODE_ONE
                 setVideoSurfaceView(surface)
+                // Reveal only once frames arrive at an even pace, so the
+                // start-up stall happens behind the still photo.
+                setVideoFrameMetadataListener { _, releaseNs, _, _ ->
+                    val even = lastReleaseNs != 0L && releaseNs - lastReleaseNs < STEADY_GAP_NS
+                    lastReleaseNs = releaseNs
+                    steady = if (even) steady + 1 else 0
+                    if (steady == STEADY_FRAMES) main.post { if (url != null) onPlaying(true) }
+                }
                 addListener(object : Player.Listener {
-                    override fun onRenderedFirstFrame() = onPlaying(true)
                     override fun onPlayerError(error: PlaybackException) {
                         Log.w(TAG, "Aerial failed; keeping the still frame", error)
                         url = null
@@ -129,6 +148,9 @@ class AerialPlayer(
         private const val DIR = "aerials"
         /** Free space to leave on the TV after a clip is saved. */
         private const val KEEP_FREE = 1_000L shl 20
+        /** Frames in a row, each within [STEADY_GAP_NS] of the last, before the video is shown. */
+        private const val STEADY_FRAMES = 12
+        private const val STEADY_GAP_NS = 45_000_000L
 
         private val main = Handler(Looper.getMainLooper())
         private val downloader = Executors.newSingleThreadExecutor()

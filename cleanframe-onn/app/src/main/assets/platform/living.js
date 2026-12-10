@@ -1,5 +1,4 @@
-/* Living photos: wallpapers from the Cleveland Museum of Art (CC0 paintings),
- * NASA (Earth from orbit), Bing and Windows Spotlight (photographs of places)
+/* Living photos: wallpapers from NASA (Earth from orbit), Bing and Windows Spotlight (photographs of places)
  * and Apple's aerial videos, weighted towards nature, landscape and
  * architecture, refreshed daily. Off until the owner turns it on in
  * Settings > Background.
@@ -99,9 +98,9 @@
     '.living-caption.is-on{opacity:1}' +
     '.stage:not(.at-home) .living-caption,.stage:not(.l-dock) .living-caption,.stage:not(.bg-photo) .living-caption{opacity:0}' +
     '.living-caption p{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-    '.living-caption b{font-size:21px;font-weight:600}' +
-    '.living-caption span{font-size:19px;opacity:.86}' +
-    '.living-caption small{display:block;font-size:14px;line-height:1.3;opacity:.64;margin-top:3px}';
+    '.living-caption b{font-size:16px;font-weight:600}' +
+    '.living-caption span{font-size:15px;opacity:.86}' +
+    '.living-caption small{display:block;font-size:12px;line-height:1.3;opacity:.64;margin-top:2px}';
   document.head.appendChild(css);
 
   function text(tag, value) {

@@ -27,8 +27,6 @@ import kotlin.random.Random
  * Living photos: an opt-in, daily-refreshed set of wallpapers, weighted
  * towards nature, landscape and architecture.
  *
- *  - Cleveland Museum of Art Open Access: CC0 paintings. Landscapes, and
- *    cityscapes and buildings (bridges, castles, Venice, Rome, harbours).
  *  - NASA Image and Video Library: Earth from orbit (mountains, glaciers,
  *    deserts, coasts). NASA imagery is generally not copyrighted.
  *  - Bing's photo of the day and Windows Spotlight: Microsoft's curated
@@ -71,11 +69,9 @@ object LivingPhotos {
     private const val MAX_JSON_BYTES = 4 shl 20
 
     /** How many of each kind one refresh aims for. Architecture is weighted up on purpose. */
-    private const val MUSEUM_NATURE = 2
-    private const val MUSEUM_ARCHITECTURE = 3
     private const val NASA_EARTH = 2
-    private const val BING = 3
-    private const val SPOTLIGHT = 3
+    private const val BING = 7
+    private const val SPOTLIGHT = 4
     private const val AERIALS = 3
 
     private val SUFFIXES = listOf(
@@ -218,10 +214,6 @@ object LivingPhotos {
         val seen = HashSet<String>()
         val picks = ArrayList<Pick>()
         // Each source is independent: one being down still yields a set.
-        runCatching { picks += museum(seen, Theme.ARCHITECTURE, MUSEUM_ARCHITECTURE) }
-            .onFailure { Log.w(TAG, "Museum (architecture) failed", it) }
-        runCatching { picks += museum(seen, Theme.NATURE, MUSEUM_NATURE) }
-            .onFailure { Log.w(TAG, "Museum (nature) failed", it) }
         runCatching { picks += nasa(seen, NASA_EARTH) }
             .onFailure { Log.w(TAG, "NASA failed", it) }
         runCatching { picks += bing(seen, BING) }
@@ -292,92 +284,6 @@ object LivingPhotos {
             .apply { if (r.pick.video) put("video", r.pick.url) }
     }
 
-    // ------------------------------------------------- Cleveland Museum of Art
-
-    private enum class Theme(val key: String) { NATURE("nature"), ARCHITECTURE("architecture") }
-
-    private val MUSEUM_SEARCH = mapOf(
-        Theme.NATURE to listOf(
-            "landscape", "mountains", "river", "forest", "coast", "valley", "lake",
-            "waterfall", "autumn", "winter landscape", "sunset", "meadow", "seascape"
-        ),
-        Theme.ARCHITECTURE to listOf(
-            "view of", "city", "bridge", "castle", "church", "venice", "village",
-            "street", "canal", "ruins", "harbor", "town", "palace", "rome", "florence"
-        )
-    )
-
-    private val NATURE_TITLE = Regex(
-        """landscape|mountain|forest|woods?\b|river|lake|valley|\bsea\b|seascape|coast|shore|beach|waterfall|falls\b|meadow|fields?\b|hills?\b|sunset|sunrise|storm|moonlight|cliffs?\b|\bbay\b|harbou?r|marsh|pond|trees|snow|winter|autumn|summer|glacier|canyon|creek|stream|island|vista|dunes?|pasture|orchard|view near""",
-        RegexOption.IGNORE_CASE
-    )
-    private val ARCHITECTURE_TITLE = Regex(
-        """church|cathedral|castle|bridge|palace|street|square|canal|venice|venezia|\brome\b|florence|london|city|town|village|abbey|temple|ruins|tower|\bmill\b|windmill|ch[aâ]teau|piazza|\bport\b|quay|boulevard|monument|villa|cloister|fa[cç]ade|lighthouse|houses|rooftops|san marco|santa maria|pavilion|terrace|harbou?r""",
-        RegexOption.IGNORE_CASE
-    )
-
-    /** Figures, devotional and mythological scenes: not what a landscape search should return. */
-    private val MUSEUM_EXCLUDE = Regex(
-        """portrait|christ|virgin|madonna|saint|\bst\.|holy|annunciation|nativity|crucifix|verso|study|sketch|still life|nude|bather|interior|lady|woman|\bman\b|girl|\bboy\b|family|couple|venus|adonis|nymph|bacchus|diana|mytholog|allegory|battle|martyr|judgment|triumph|hunt|buddha|bodhisattva|deity|demon|rama\b|krishna|album""",
-        RegexOption.IGNORE_CASE
-    )
-
-    private fun museum(seen: MutableSet<String>, theme: Theme, want: Int): List<Pick> {
-        val out = ArrayList<Pick>()
-        val terms = MUSEUM_SEARCH.getValue(theme).shuffled()
-        val titleRule = if (theme == Theme.ARCHITECTURE) ARCHITECTURE_TITLE else NATURE_TITLE
-        for (term in terms) {
-            if (out.size >= want) break
-            val url = "https://openaccess-api.clevelandart.org/api/artworks/?q=" + enc(term) +
-                "&type=Painting&cc0=1&has_image=1&limit=100" +
-                "&fields=id,title,creators,creation_date,images"
-            val data = JSONObject(getText(url)).optJSONArray("data") ?: continue
-            val candidates = (0 until data.length()).mapNotNull { data.optJSONObject(it) }.shuffled()
-            for (o in candidates) {
-                if (out.size >= want) break
-                val id = "m:" + o.optString("id")
-                val title = o.optString("title").trim()
-                if (id in seen || title.isEmpty()) continue
-                if (MUSEUM_EXCLUDE.containsMatchIn(title) || !titleRule.containsMatchIn(title)) continue
-                val image = museumImage(o.optJSONObject("images")) ?: continue
-                val who = o.optJSONArray("creators")?.optJSONObject(0)?.optString("description").orEmpty()
-                    .substringBefore(" (").trim()
-                val date = o.optString("creation_date").trim()
-                val credit = listOf(who, date).filter { it.isNotEmpty() }.joinToString(", ")
-                seen += id
-                out += Pick(
-                    title = shorten(title),
-                    credit = (if (credit.isEmpty()) "" else "$credit · ") + "Cleveland Museum of Art (CC0)",
-                    source = "Cleveland Museum of Art",
-                    theme = theme.key,
-                    url = image
-                )
-                break // one per search term, so a set isn't three coasts
-            }
-            pause()
-        }
-        return out
-    }
-
-    /** The print-size image when it is a sensible download, else the web size. Wide frames only. */
-    private fun museumImage(images: JSONObject?): String? {
-        if (images == null) return null
-        for (key in listOf("print", "web")) {
-            val img = images.optJSONObject(key) ?: continue
-            val w = img.optString("width").toIntOrNull() ?: continue
-            val h = img.optString("height").toIntOrNull() ?: continue
-            val size = img.optString("filesize").toLongOrNull() ?: 0L
-            val url = img.optString("url")
-            if (h <= 0 || !url.startsWith("https://")) continue
-            val ratio = w / h.toFloat()
-            if (ratio < 1.3f || ratio > 2.2f) return null
-            if (key == "print" && (size > (7 shl 20) || w > 5000)) continue
-            if (w < 1200) continue
-            return url
-        }
-        return null
-    }
-
     // ------------------------------------------------------------------- NASA
 
     /** Places that photograph well from orbit. */
@@ -446,9 +352,20 @@ object LivingPhotos {
 
     private fun bing(seen: MutableSet<String>, want: Int): List<Pick> {
         val out = ArrayList<Pick>()
-        val images = JSONObject(getText("https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=en-US"))
-            .optJSONArray("images") ?: return out
-        for (o in (0 until images.length()).mapNotNull { images.optJSONObject(it) }.shuffled()) {
+        // The archive reaches back 15 days in two pages (idx 0-7 and 7-14);
+        // the second page is optional, so one failing still yields photos.
+        val days = ArrayList<JSONObject>()
+        for (idx in listOf(0, 7)) {
+            val page = runCatching {
+                JSONObject(getText("https://www.bing.com/HPImageArchive.aspx?format=js&idx=$idx&n=8&mkt=en-US"))
+                    .optJSONArray("images")
+            }.onFailure { if (idx == 0) throw it }.getOrNull() ?: continue
+            for (i in 0 until page.length()) page.optJSONObject(i)?.let { o ->
+                if (days.none { it.optString("urlbase") == o.optString("urlbase") }) days += o
+            }
+            if (idx == 0) pause()
+        }
+        for (o in days.shuffled()) {
             if (out.size >= want) break
             val base = o.optString("urlbase")
             val copyright = o.optString("copyright")
@@ -592,9 +509,6 @@ object LivingPhotos {
             inPreferredConfig = Bitmap.Config.ARGB_8888
         }) ?: throw IllegalArgumentException("undecodable")
 
-        // Only museum images can be an object photographed on a wall; a snowy
-        // Bing landscape can have white corners too.
-        if (pick.source == "Cleveland Museum of Art") require(!framedOnWall(src)) { "photographed in its frame" }
         return renderBitmap(src, id, dir)
     }
 
@@ -624,28 +538,6 @@ object LivingPhotos {
         } finally {
             photo.recycle()
         }
-    }
-
-    /**
-     * Some museum images are the painting photographed in its frame against a
-     * white wall. On a TV that reads as a picture of a picture, so skip them:
-     * three or more near-white, colourless corners give them away.
-     */
-    private fun framedOnWall(src: Bitmap): Boolean {
-        val s = Bitmap.createScaledBitmap(src, 96, max(1, 96 * src.height / src.width), true)
-        val corners = listOf(0 to 0, s.width - 2 to 0, 0 to s.height - 2, s.width - 2 to s.height - 2)
-        val blank = corners.count { (x0, y0) ->
-            var all = true
-            for (y in y0 until y0 + 2) for (x in x0 until x0 + 2) {
-                val p = s.getPixel(x, y)
-                val hi = max(Color.red(p), max(Color.green(p), Color.blue(p)))
-                val lo = min(Color.red(p), min(Color.green(p), Color.blue(p)))
-                if (lo < 195 || hi - lo > 24) all = false
-            }
-            all
-        }
-        if (s !== src) s.recycle()
-        return blank >= 3
     }
 
     /** Centre-crop to the target's aspect ratio, then scale to it. */
@@ -744,8 +636,6 @@ object LivingPhotos {
 
     /** Only these hosts are ever contacted, and only over HTTPS. */
     val ALLOWED_HOSTS = setOf(
-        "openaccess-api.clevelandart.org",
-        "openaccess-cdn.clevelandart.org",
         "images-api.nasa.gov",
         "images-assets.nasa.gov",
         "www.bing.com",
