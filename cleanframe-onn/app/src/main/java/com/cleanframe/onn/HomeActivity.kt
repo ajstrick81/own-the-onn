@@ -118,6 +118,21 @@ class HomeActivity : AppCompatActivity() {
         hideSystemBars()
         web.loadUrl("https://$ASSET_DOMAIN/assets/web/index.html")
         web.requestFocus()
+        ownerCommands(intent)
+    }
+
+    /**
+     * Owner tooling for Living photos, debug builds only, over adb:
+     *   am start -n com.cleanframe.onn/.HomeActivity --ez living_hold true
+     *   am start -n com.cleanframe.onn/.HomeActivity --esa living_add_aerials <url>,<url>
+     * `living_hold` keeps the current set (no daily refresh) or, false, goes
+     * back to a new set each day. `living_add_aerials` adds aerials from
+     * res/raw/aerials.json to the current set. Ignored in release builds.
+     */
+    private fun ownerCommands(intent: android.content.Intent?) {
+        if (intent == null || applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        if (intent.hasExtra(EXTRA_LIVING_HOLD)) LivingPhotos.setHeld(this, intent.getBooleanExtra(EXTRA_LIVING_HOLD, false))
+        intent.getStringArrayExtra(EXTRA_LIVING_ADD_AERIALS)?.let { LivingPhotos.addAerials(this, it.map(String::trim)) }
     }
 
     /**
@@ -149,6 +164,7 @@ class HomeActivity : AppCompatActivity() {
      */
     override fun onNewIntent(intent: android.content.Intent?) {
         super.onNewIntent(intent)
+        ownerCommands(intent)
         // HomeGuardService also brings this Activity forward when the stock
         // home screen surfaces on its own (boot, BACK out of an app). That is
         // not a HOME press and must not step the UI back a level.
@@ -198,5 +214,7 @@ class HomeActivity : AppCompatActivity() {
         const val TAG = "CleanFrameHome"
         const val ASSET_DOMAIN = "appassets.androidplatform.net"
         const val BRIDGE_NAME = "CleanFrameNative"
+        private const val EXTRA_LIVING_HOLD = "living_hold"
+        private const val EXTRA_LIVING_ADD_AERIALS = "living_add_aerials"
     }
 }

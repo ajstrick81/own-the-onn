@@ -33,7 +33,7 @@
     var s = has('livingStatus') ? parse(bridge.livingStatus(), {}) : {};
     return {
       available: has('livingStatus'),
-      enabled: !!s.enabled, busy: !!s.busy, count: s.count || 0,
+      enabled: !!s.enabled, busy: !!s.busy, held: !!s.held, count: s.count || 0,
       updated: s.updated || 0, error: s.error || '',
       aerials: s.aerials || { total: 0, ready: 0, downloading: false, percent: 0, error: '' }
     };
@@ -60,6 +60,7 @@
       var a = s.aerials;
       if (s.count && a.downloading) return 'Saving aerials to the TV: ' + (a.ready + 1) + ' of ' + a.total + ', ' + a.percent + '%';
       if (s.count && a.error && a.ready < a.total) return a.error;
+      if (s.count && s.held) return s.count + ' in Wallpaper, kept as is' + (a.total && a.ready === a.total ? '. Aerials saved.' : '.');
       if (s.count) return s.count + ' in Wallpaper, updated ' + when(s.updated) + (a.total && a.ready === a.total ? '. Aerials saved.' : '.');
       return s.error || 'Waiting for the first photos…';
     },

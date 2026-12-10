@@ -93,6 +93,23 @@ left off the next time Home opens. Downloads stop rather than leave less than
 1 GB free on the TV. When a day's set is complete, the previous day's clips
 are deleted, so storage holds about one day's worth.
 
+**Keeping a set.** A set the owner likes can be kept as it is: no daily
+refresh, and nothing new downloaded, until the hold is cleared or Living
+photos is switched off. Settings then reads "kept as is". There is no
+on-screen control yet; in debug builds it is set over adb, which can also add
+specific aerials from `res/raw/aerials.json` to the kept set:
+
+```bash
+adb shell am start -n com.cleanframe.onn/.HomeActivity --ez living_hold true
+```
+
+```bash
+adb shell am start -n com.cleanframe.onn/.HomeActivity --esa living_add_aerials https://sylvan.apple.com/Aerials/2x/Videos/<clip>.mov
+```
+
+`--ez living_hold false` goes back to a new set each day. Release builds
+ignore both.
+
 **Privacy and data.** It is **off by default**, and while off the app's own
 code makes no network request. This is the only reason the APK declares
 `INTERNET` (Media3 also merges in `ACCESS_NETWORK_STATE`). One caveat measured

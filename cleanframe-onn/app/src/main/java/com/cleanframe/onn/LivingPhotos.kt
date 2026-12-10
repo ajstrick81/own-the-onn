@@ -61,6 +61,8 @@ object LivingPhotos {
     private const val KEY_UPDATED = "updated"
     private const val KEY_ATTEMPT = "attempt"
     private const val KEY_ERROR = "error"
+    /** Owner's "keep this set": no daily refresh until cleared (or the feature is switched off). */
+    private const val KEY_HOLD = "hold"
 
     private const val REFRESH_MS = 24L * 60 * 60 * 1000
     private const val RETRY_MS = 30L * 60 * 1000
@@ -92,6 +94,15 @@ object LivingPhotos {
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     fun enabled(c: Context): Boolean = prefs(c).getBoolean(KEY_ON, false)
+
+    fun held(c: Context): Boolean = prefs(c).getBoolean(KEY_HOLD, false)
+
+    /** Keep the current set as it is (true), or go back to a new set each day (false). */
+    fun setHeld(c: Context, hold: Boolean) {
+        prefs(c).edit().putBoolean(KEY_HOLD, hold).apply()
+        Log.i(TAG, if (hold) "Holding the current set" else "Back to a new set daily")
+        notifyChanged()
+    }
 
     private fun root(c: Context) = File(c.filesDir, "living")
     private fun current(c: Context) = File(root(c), "current")
@@ -132,6 +143,7 @@ object LivingPhotos {
         return JSONObject()
             .put("enabled", enabled(c))
             .put("busy", busy)
+            .put("held", held(c))
             .put("count", count)
             .put("updated", p.getLong(KEY_UPDATED, 0L))
             .put("error", p.getString(KEY_ERROR, "") ?: "")
@@ -141,7 +153,7 @@ object LivingPhotos {
 
     fun setEnabled(c: Context, on: Boolean) {
         val app = c.applicationContext
-        prefs(app).edit().putBoolean(KEY_ON, on).remove(KEY_ERROR).remove(KEY_ATTEMPT).apply()
+        prefs(app).edit().putBoolean(KEY_ON, on).remove(KEY_ERROR).remove(KEY_ATTEMPT).remove(KEY_HOLD).apply()
         if (on) {
             refreshIfDue(app, force = true)
         } else {
@@ -167,6 +179,8 @@ object LivingPhotos {
         val p = prefs(app)
         val now = System.currentTimeMillis()
         val empty = !File(current(app), "catalog.json").isFile
+        // A held set is kept as it is; only an empty one is ever refetched.
+        if (held(app) && !empty && !force) return
         val due = force || empty && now - p.getLong(KEY_ATTEMPT, 0L) > RETRY_MS ||
             now - p.getLong(KEY_UPDATED, 0L) > REFRESH_MS && now - p.getLong(KEY_ATTEMPT, 0L) > RETRY_MS
         if (!due) return
@@ -193,6 +207,51 @@ object LivingPhotos {
 
     private fun notifyChanged() {
         main.post { onChanged?.invoke() }
+    }
+
+    /**
+     * Owner tooling (debug builds, via HomeActivity): add these aerials, by
+     * their URL in res/raw/aerials.json, to the current set as it stands, and
+     * save them to the TV. Unknown URLs and ones already in the set are skipped.
+     */
+    fun addAerials(c: Context, urls: List<String>) {
+        val app = c.applicationContext
+        if (!enabled(app) || urls.isEmpty()) return
+        worker.execute {
+            try {
+                val dir = current(app)
+                val cat = File(dir, "catalog.json")
+                val list = JSONArray(cat.readText())
+                val have = (0 until list.length()).mapNotNull { list.optJSONObject(it)?.optString("video") }.toSet()
+                var next = (0 until list.length()).maxOfOrNull {
+                    list.optJSONObject(it)?.optString("id")?.removePrefix(ID_PREFIX)?.toIntOrNull() ?: 0
+                }?.plus(1) ?: 1
+                val known = aerialList(app).associateBy { it.optString("url") }
+                var added = 0
+                for (url in urls.distinct()) {
+                    val v = known[url]
+                    if (v == null || url in have) { Log.w(TAG, "Not adding $url (unknown or already in the set)"); continue }
+                    if (next > 99) break
+                    val pick = aerialPick(v)
+                    val id = "$ID_PREFIX$next"
+                    val metrics = runCatching { render(pick, id, dir) }
+                        .onFailure { Log.w(TAG, "Couldn't add $url", it) }.getOrNull() ?: continue
+                    list.put(entry(id, Rendered(pick, metrics)))
+                    next++; added++
+                }
+                if (added > 0) {
+                    val tmp = File(dir, "catalog.json.tmp")
+                    tmp.writeText(list.toString())
+                    if (!tmp.renameTo(cat)) throw IllegalStateException("Could not update the catalog")
+                    Log.i(TAG, "Added $added aerial(s); set is now ${list.length()}")
+                }
+            } catch (t: Throwable) {
+                Log.w(TAG, "Adding aerials failed", t)
+            } finally {
+                notifyChanged()
+                AerialPlayer.download(app, videoUrls(app))
+            }
+        }
     }
 
     // ---------------------------------------------------------------- refresh
@@ -421,30 +480,31 @@ object LivingPhotos {
 
     // ------------------------------------------------------------ aerials
 
-    /**
-     * Three of Apple's landscape and cityscape aerials (res/raw/aerials.json),
-     * different places each, rotating day to day.
-     */
-    private fun aerials(c: Context, want: Int): List<Pick> {
+    /** Apple's landscape and cityscape aerials (res/raw/aerials.json). */
+    private fun aerialList(c: Context): List<JSONObject> {
         val list = c.resources.openRawResource(R.raw.aerials).bufferedReader().use { JSONObject(it.readText()) }
             .optJSONArray("videos") ?: return emptyList()
-        val all = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
+        return (0 until list.length()).mapNotNull { list.optJSONObject(it) }
             .filter { it.optString("url").startsWith("https://sylvan.apple.com/") }
+    }
+
+    private fun aerialPick(v: JSONObject) = Pick(
+        title = v.optString("label") + if (v.optString("time") == "night") " at night" else " from above",
+        credit = "Aerial video · Apple",
+        source = "Apple aerials",
+        theme = if (v.optString("type") == "cityscape") "architecture" else "nature",
+        url = v.optString("url"),
+        video = true
+    )
+
+    /** [AERIALS] aerials, different places each, rotating day to day. */
+    private fun aerials(c: Context, want: Int): List<Pick> {
         val out = ArrayList<Pick>()
         val places = HashSet<String>()
-        for (v in all.shuffled()) {
+        for (v in aerialList(c).shuffled()) {
             if (out.size >= want) break
-            val label = v.optString("label")
-            if (!places.add(label)) continue
-            val type = v.optString("type")
-            out += Pick(
-                title = label + if (v.optString("time") == "night") " at night" else " from above",
-                credit = "Aerial video · Apple",
-                source = "Apple aerials",
-                theme = if (type == "cityscape") "architecture" else "nature",
-                url = v.optString("url"),
-                video = true
-            )
+            if (!places.add(v.optString("label"))) continue
+            out += aerialPick(v)
         }
         return out
     }
