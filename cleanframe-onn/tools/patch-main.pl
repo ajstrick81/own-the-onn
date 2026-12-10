@@ -1,6 +1,7 @@
 #!/usr/bin/env perl
 # The port's edits to upstream's main.js: lift the nine-app Home limit, let
-# HOME return to the home stage, and relabel "Samsung Home" as Google TV.
+# HOME return to the home stage, add the Living photos switch, and relabel
+# "Samsung Home" as Google TV.
 #
 # This is the one place the port edits upstream's main.js instead of using it
 # verbatim. Upstream caps Home at 9 because the "Apps on Home" editor draws the
@@ -93,6 +94,76 @@ swap('oem focus name',
     q{if (S.c.apps !== 'icons' || hs.mode !== 'browse'},
     q{if (S.c.apps === 'text' || hs.mode !== 'browse'});
 
+# Living photos (assets/platform/living.js, LivingPhotos.kt). living.js adds
+# the downloaded set to window.CleanFrameWallpapers before main.js runs, so
+# the picker, materials and ink need no changes. These edits add the opt-in
+# switch to Settings > Background, keep rotation within the family you picked
+# (Living photos rotate among themselves, bundled ones among themselves), and
+# let living.js redraw Settings when a fetch starts or ends.
+swap('living next wall',
+    q~function wallIndex(id) {~,
+    q~var livingLast = {}; function nextWall(id) { var cur = wall(id), pool = WALLS.filter(function (w) { return !!w.living === !!(cur && cur.living); }), i = 0, k, n;~
+    . q~ for (k = 0; k < pool.length; k++) if (pool[k].id === id) i = k;~
+    . q~ if (!pool.length) return WALLS[0].id;~
+    # Living wallpapers alternate aerial and still, each kind stepping through
+    # its own list from where it was last shown.
+    . q~ if (cur && cur.living) { livingLast[!!cur.video] = id; n = pool.filter(function (w) { return !!w.video !== !!cur.video; });~
+    . q~ if (n.length) { i = -1; for (k = 0; k < n.length; k++) if (n[k].id === livingLast[!cur.video]) i = k; return n[(i + 1) % n.length].id; } }~
+    . q~ return pool[(i + 1) % pool.length].id; }~
+    . q~ function wallIndex(id) {~);
+
+# A 30-second interval, made for Living photos (aerial 30 s, photo 30 s).
+swap('living 30s rotation',
+    q~{ id: '5', name: 'Every 5 minutes', min: 5 },~,
+    q~{ id: '30s', name: 'Every 30 seconds', min: .5 }, { id: '5', name: 'Every 5 minutes', min: 5 },~);
+
+# Let living.js choose that interval when the feature is first switched on.
+swap('living rotation hook',
+    q~function applyRotation(value) {~,
+    q~window.__cleanframeRotation = function (value) { applyRotation(value); after(); }; function applyRotation(value) {~);
+
+swap('living rotation on open',
+    q~initial.wall = WALLS[(wallIndex(initial.wall) + 1) % WALLS.length].id;~,
+    q~initial.wall = nextWall(initial.wall);~);
+
+swap('living rotation timed',
+    q~setLook({ wall: WALLS[(wallIndex(S.c.wall) + 1) % WALLS.length].id }, { row: 'bg' });~,
+    q~setLook({ wall: nextWall(S.c.wall) }, { row: 'bg' });~);
+
+swap('living settings row',
+    q~reason: flat ? 'Choose Photo to use wallpaper and rotation.' : '' }
+    ];~,
+    q~reason: flat ? 'Choose Photo to use wallpaper and rotation.' : '' }~
+    . q~
+    ].concat(window.CleanFrameLiving && window.CleanFrameLiving.available() ? [{ id: 'living', title: 'Living photos',~
+    . q~ items: [{ action: 'background.living', label: window.CleanFrameLiving.label(), description: window.CleanFrameLiving.describe() }] }] : []);~);
+
+swap('living settings ok',
+    q~else if (item.action === 'background.rotation') openAppearance('rotation');~,
+    q~else if (item.action === 'background.rotation') openAppearance('rotation');~
+    . q~ else if (item.action === 'background.living') window.CleanFrameLiving.toggle();~);
+
+swap('living settings hint',
+    q~selected.action === 'background.rotation' ? 'Choose a rotation interval' : 'Open on the TV';~,
+    q~selected.action === 'background.rotation' ? 'Choose a rotation interval' : selected.action === 'background.living' ? window.CleanFrameLiving.hint() : 'Open on the TV';~);
+
+# Tell living.js which wallpaper is now on screen, so it can start or stop an
+# aerial video behind the page and update the place/credit caption.
+swap('living shown hook',
+    q~S.wallShown = look.wall; S.wallPending = null; S.wallError = null;~,
+    q~S.wallShown = look.wall; S.wallPending = null; S.wallError = null;~
+    . q~ if (window.__cleanframeShown) window.__cleanframeShown(look, !!previewOnly);~);
+
+# The Living photos row reaches the bottom of the Background panel, where the
+# remote hint is drawn; hide the hint on that page so it never overlaps.
+swap('living hint space',
+    q~hint = selected.disabled ? '' :~,
+    q~hint = selected.disabled || t.group === 'background' && window.CleanFrameLiving && window.CleanFrameLiving.available() ? '' :~);
+
+swap('living redraw hook',
+    q~function after() {~,
+    q~window.__cleanframeAfter = function () { after(); }; function after() {~);
+
 # Upstream's labels name the Samsung home screen. Here that control opens the
 # Google TV home screen, so say so. Display strings only; ids are lowercase
 # 'samsung' and are left alone.
@@ -110,4 +181,4 @@ relabel(q{'Samsung'}, q{'Google TV'});
 open(my $out, '>:raw', $path) or die "cannot write $path: $!\n";
 print $out $src;
 close($out);
-print "patch-main: Home cap $HOME_CAP, editor scrolls, HOME hook exposed, OEM tiles, labels say Google TV\n";
+print "patch-main: Home cap $HOME_CAP, editor scrolls, HOME hook exposed, OEM tiles, Living photos, labels say Google TV\n";

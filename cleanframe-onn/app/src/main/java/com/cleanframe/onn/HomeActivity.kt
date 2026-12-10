@@ -27,6 +27,7 @@ import androidx.webkit.WebViewAssetLoader
 class HomeActivity : AppCompatActivity() {
 
     private lateinit var web: WebView
+    private lateinit var aerial: AerialPlayer
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -36,19 +37,28 @@ class HomeActivity : AppCompatActivity() {
 
         val loader = WebViewAssetLoader.Builder()
             .setDomain(ASSET_DOMAIN)
+            // Living photos first: it answers only living-* names and returns
+            // null for everything else, which falls through to the APK assets.
+            .addPathHandler("/assets/web/assets/", LivingPathHandler(this))
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .addPathHandler("/icon/", IconPathHandler(this))
             .build()
 
+        // Living photos' aerials play on this surface, under the WebView. The
+        // page is opaque except while an aerial is showing, when it clears its
+        // photo layer so the video shows through behind the tiles.
+        val videoSurface = android.view.SurfaceView(this)
+
         web = WebView(this).apply {
-            setBackgroundColor(android.graphics.Color.BLACK)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
 
             settings.javaScriptEnabled = true
             settings.domStorageEnabled = true
             settings.loadWithOverviewMode = true
             settings.useWideViewPort = true
             settings.mediaPlaybackRequiresUserGesture = false
-            // Everything is local; no plaintext or cross-origin loads needed.
+            // Everything the page loads is local. Living photos are fetched
+            // by LivingPhotos in Kotlin, never by the page itself.
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.cacheMode = android.webkit.WebSettings.LOAD_DEFAULT
@@ -61,7 +71,7 @@ class HomeActivity : AppCompatActivity() {
             isHorizontalScrollBarEnabled = false
             isVerticalScrollBarEnabled = false
 
-            addJavascriptInterface(DeviceBridge(this@HomeActivity), BRIDGE_NAME)
+            addJavascriptInterface(DeviceBridge(this@HomeActivity) { url -> aerial.show(url) }, BRIDGE_NAME)
 
             webViewClient = object : WebViewClient() {
                 override fun shouldInterceptRequest(
@@ -90,10 +100,39 @@ class HomeActivity : AppCompatActivity() {
             }
         }
 
-        setContentView(web)
+        // Tell the page when Living photos arrive, change or are removed; it
+        // reloads itself once Home is showing, so nothing jumps mid-menu.
+        LivingPhotos.onChanged = {
+            web.evaluateJavascript("window.__cleanframeLivingChanged && window.__cleanframeLivingChanged()", null)
+        }
+
+        aerial = AerialPlayer(this, videoSurface) { playing ->
+            web.evaluateJavascript("window.__cleanframeVideo && window.__cleanframeVideo($playing)", null)
+        }
+
+        setContentView(android.widget.FrameLayout(this).apply {
+            setBackgroundColor(android.graphics.Color.BLACK)
+            addView(videoSurface)
+            addView(web)
+        })
         hideSystemBars()
         web.loadUrl("https://$ASSET_DOMAIN/assets/web/index.html")
         web.requestFocus()
+        ownerCommands(intent)
+    }
+
+    /**
+     * Owner tooling for Living photos, debug builds only, over adb:
+     *   am start -n com.cleanframe.onn/.HomeActivity --ez living_hold true
+     *   am start -n com.cleanframe.onn/.HomeActivity --esa living_add_aerials <url>,<url>
+     * `living_hold` keeps the current set (no daily refresh) or, false, goes
+     * back to a new set each day. `living_add_aerials` adds aerials from
+     * res/raw/aerials.json to the current set. Ignored in release builds.
+     */
+    private fun ownerCommands(intent: android.content.Intent?) {
+        if (intent == null || applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        if (intent.hasExtra(EXTRA_LIVING_HOLD)) LivingPhotos.setHeld(this, intent.getBooleanExtra(EXTRA_LIVING_HOLD, false))
+        intent.getStringArrayExtra(EXTRA_LIVING_ADD_AERIALS)?.let { LivingPhotos.addAerials(this, it.map(String::trim)) }
     }
 
     /**
@@ -125,6 +164,7 @@ class HomeActivity : AppCompatActivity() {
      */
     override fun onNewIntent(intent: android.content.Intent?) {
         super.onNewIntent(intent)
+        ownerCommands(intent)
         // HomeGuardService also brings this Activity forward when the stock
         // home screen surfaces on its own (boot, BACK out of an app). That is
         // not a HOME press and must not step the UI back a level.
@@ -138,15 +178,21 @@ class HomeActivity : AppCompatActivity() {
         super.onResume()
         hideSystemBars()
         web.onResume()
+        aerial.onResume()
         web.requestFocus()
+        // Daily refresh, only if the owner has switched Living photos on.
+        LivingPhotos.refreshIfDue(this)
     }
 
     override fun onPause() {
+        aerial.onPause()
         web.onPause()
         super.onPause()
     }
 
     override fun onDestroy() {
+        LivingPhotos.onChanged = null
+        aerial.release()
         web.destroy()
         super.onDestroy()
     }
@@ -168,5 +214,7 @@ class HomeActivity : AppCompatActivity() {
         const val TAG = "CleanFrameHome"
         const val ASSET_DOMAIN = "appassets.androidplatform.net"
         const val BRIDGE_NAME = "CleanFrameNative"
+        private const val EXTRA_LIVING_HOLD = "living_hold"
+        private const val EXTRA_LIVING_ADD_AERIALS = "living_add_aerials"
     }
 }

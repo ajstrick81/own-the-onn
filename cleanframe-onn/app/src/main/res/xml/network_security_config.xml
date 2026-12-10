@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTTPS only, with Android's own trust store, everywhere.
+
+     The one exception is Apple's aerial videos (Living photos). sylvan.apple.com
+     is signed by Apple's own roots, which Android does not carry. Those roots
+     are trusted for that one host only, so the videos still arrive over a
+     checked, encrypted connection. They are Apple's public root certificates
+     from apple.com/certificateauthority (SHA-256 of the DER files):
+       apple_root_ca.cer     b0b1730ecbc7ff4505142c49f1295e6eda6bcaed7e2c68c5be91b5a11001f024
+       apple_root_ca_g2.cer  c2b9b042dd57830e7d117dac55ac8ae19407d38e41d88f3215bc3a890444a050
+       apple_root_ca_g3.cer  63343abfb89a6a03ebb57e9b3f5fa7be7c4f5c756f3017b3a8c488c3653e9179
+     The original, G2 and G3 are all listed so a rotation on Apple's side does
+     not quietly stop the videos. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">sylvan.apple.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/apple_root_ca" />
+            <certificates src="@raw/apple_root_ca_g2" />
+            <certificates src="@raw/apple_root_ca_g3" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>

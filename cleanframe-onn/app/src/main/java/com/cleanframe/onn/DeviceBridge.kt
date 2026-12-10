@@ -24,7 +24,11 @@ import org.json.JSONObject
  * Activity is posted to the main looper, so results are reported by resolving
  * the Intent up front rather than by waiting on the launch itself.
  */
-class DeviceBridge(private val context: Context) {
+class DeviceBridge(
+    private val context: Context,
+    /** Called on the main thread with the aerial to play behind the page, or null. */
+    private val onBackdrop: (String?) -> Unit = {}
+) {
 
     private val main = Handler(Looper.getMainLooper())
     private val pm: PackageManager get() = context.packageManager
@@ -203,6 +207,33 @@ class DeviceBridge(private val context: Context) {
      */
     @JavascriptInterface
     fun listSources(): String = JSONArray().toString()
+
+    // ---------------------------------------------------------- living photos
+
+    /** Living photos in upstream's wallpaper shape; `[]` while off. Read once at page load. */
+    @JavascriptInterface
+    fun livingCatalog(): String = LivingPhotos.catalog(context)
+
+    /** `{ enabled, busy, count, updated, error }` for the Settings row. */
+    @JavascriptInterface
+    fun livingStatus(): String = LivingPhotos.status(context)
+
+    /**
+     * The wallpaper now shown, from living.js. A Living aerial starts playing
+     * behind the page; anything else stops it.
+     */
+    @JavascriptInterface
+    fun setBackdrop(id: String?) {
+        val url = LivingPhotos.videoUrl(context, id)
+        main.post { onBackdrop(url) }
+    }
+
+    /** The owner's opt-in switch. On fetches a set now; off deletes it. */
+    @JavascriptInterface
+    fun setLiving(on: Boolean): String {
+        LivingPhotos.setEnabled(context, on)
+        return LivingPhotos.status(context)
+    }
 
     // ----------------------------------------------------------------- helpers
 
