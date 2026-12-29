@@ -94,14 +94,16 @@ These mirror coffey's current state, so they come **before** any unlock.
 - **E3 — `systemcontrol` audit (vector #10).** Run `shellsink_scan.py` on the Pro's `systemcontrol` family (from its
   OTA) and on coffey's. Any lead gets traced offline first. A live check on the Pro is limited to read-only and
   picture-quality methods. That excludes `sysSSMReadNTypes`/`sysSSMWriteNTypes`: a wrong length there crashes the
-  root service or writes stored settings (C29). **Never** call boot-env, unify/provision-key or factory-reset methods, even on the Pro.
+  root service or writes stored settings (C29). **Never** call boot-env, unify/provision-key or factory-reset
+  methods, even on the Pro.
 
 ## Phase 4 — one-way experiments on the Pro (maintainer decision, one at a time)
 
 - **E5 — the C25 unlock.** On a supported build, OpenEnsemble's unlock step **is** this experiment: `unlock_once.c`
   sends one cmd 3 with `VALUE_INPUT{a=0}` from an adb shell and never retries or reboots (C27). Use it instead of
   `tee_avb_read.c`, whose source was never posted. Read it, build it, pin it. The `systemcontrol` route (C29) isn't
-  needed here and is untested on the US build. Record pre-state (Phase 2 list + E1 read), run the unlock, reboot, choose the factory reset in Android Recovery (it isn't automatic on jarvis2), then record
+  needed here and is untested on the US build. Record pre-state (Phase 2 list + E1 read), run the unlock, reboot,
+  choose the factory reset in Android Recovery (it isn't automatic on jarvis2), then record
   post-state: `flash.locked`, `verifiedbootstate`, `vbmeta.device_state`, E1 read, and whether `fastbootd` answers
   `fastboot getvar unlocked`. Outcomes to log: accepted / refused, honored / ignored at boot, boots / doesn't.
   - If E5 is refused or ignored, there is no separate OpenEnsemble route to fall back on, because it's the same call.
@@ -113,8 +115,8 @@ These mirror coffey's current state, so they come **before** any unlock.
   OpenEnsemble's network route builds a temporary system image and accepts only `erofs-utils` **1.7.1**.
 - **E7 — with persistent root, read-only first:** env (`ubootenv`), `misc`, `param`, the TEE lock read, and what
   `systemcontrol` exposes to root. **Optional and risky:** a relock test (stock `init_boot` restored, then cmd 3 → 1,
-  reboot). JacksonNorrisPreston publishes a YOC `relock_once.c`, but its README calls it untested. That answers C25 risk #2. Do it only once everything else is captured, since a failed relock can cost
-  the Pro.
+  reboot). That answers C25 risk #2. Do it only once everything else is captured, since a failed relock can cost
+  the Pro. A YOC `relock_once.c` is public (JacksonNorrisPreston), but its README calls it untested.
 
 ## Phase 5 — feeding results back
 
