@@ -66,6 +66,8 @@ trustworthy — apply it to every lookup.
   diagnostics service + `LD_PRELOAD` persistence) as a comparator; `shellsink_scan.py`; vector #10
 - `research/second-unit-jarvis2-2026-12-05/` — **test-unit plan**: a retail 2026 onn 4K Pro (`jarvis2`) runs every
   risky/one-way step before coffey (C25 unlock, root, relock, sweeps); vector #11; results land here as `RESULTS-*`
+- `research/xda-ingest-2026-12-29/` — XDA + GitHub ingest: the adb-shell unlock reported on jarvis2 (C27), two more
+  coffey lock reads (C28), the jarvis2 `systemcontrol` overflow and coffey's offline check for it (C29, vector #12)
 - `research/codex-task-list*.md` — task blocks handed to the second agent ("Chat")
 - `STATUS.md` / `progress.json` — the dashboard (confirmed / hard walls / priority vectors / dead ends)
 - `probes/` + `results/` — **minimal probe harness (built 2026-11-05)**: `tools/run_probe.py` runs a probe

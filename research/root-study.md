@@ -307,6 +307,12 @@ This research stands entirely on other people's work. Please go to the originals
   temporary-root + root-SSH port cited in D-bis; and **kushmint**
   ([onn-unlock-probe](https://github.com/kushmint/onn-unlock-probe)) — the read-only AVB lock-bit check proposed
   for coffey's §2.1. Both build on OpenEnsemble's 4K Pro work. Cited only.
+- **tlsnine** ([ONN-4K-Pro-Simple](https://github.com/tlsnine/ONN-4K-Pro-Simple), MIT) — the `systemcontrol` length-check
+  overflow on jarvis2 behind C29 and vector #12, published with its source and logs. Cited only.
+- **Tecttect1245** (the first public adb-shell YOC unlock, C25), **firejackson**
+  ([OneClick](https://github.com/firejackson1/onn-14-oneclick-unlock-root)) and **JacksonNorrisPreston**
+  ([onn-4k-yoc-root](https://github.com/JacksonNorrisPreston/onn-4k-yoc-root)) — the YOC reports and tools reviewed in
+  [`xda-ingest-2026-12-29/`](xda-ingest-2026-12-29/INDEX.md), and the coffey owners who posted read-only results there.
 - **Google kernelCTF / [google/kernel-research](https://github.com/google/kernel-research)** — `libxdk`,
   the exploitation framework the PoCs build on.
 - **[@xairy](https://github.com/xairy/linux-kernel-exploitation)** — the linux-kernel-exploitation

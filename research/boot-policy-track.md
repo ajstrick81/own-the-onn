@@ -156,6 +156,11 @@ conclusions.
 > sibling unlock writes through; whether coffey accepts a write, keeps it, and whether BL33 honors it remain
 > **untested by design**. Hardware secure boot / BL33 replacement (the alternate-OS wall) is unaffected.
 
+> **Progress — same call reported on coffey's chip (2026-12-29, R):**
+> [`xda-ingest-2026-12-29/`](xda-ingest-2026-12-29/INDEX.md). OpenEnsemble's jarvis2 unlock is a plain adb-shell
+> command 3 to that trusted app, and it held across normal boots (C27). coffey's own write stays untested (**H**) and
+> its BL33 **U**. The alternate-OS wall is still unaffected.
+
 ## 4. Corrections to keep (do not regress — from handoff §7)
 
 1. Same S905X5M SoC ≠ identical U-Boot policy, keys, or OTP.

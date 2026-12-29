@@ -3,11 +3,16 @@
 > A first-hand report (**R**, one unit, binary not seen) of an AVB unlock done **from an adb shell** on the
 > 2023 onn 4K Streaming Box (`YOC`, Amlogic **S905Y4**). It goes through the same TEE trusted app coffey exposes
 > (C21), on the **exact build** the owner unit now runs (C22). Reviewed 2026-11-28. Nothing was run on a device.
+>
+> **Corrected 2026-12-29** ([`xda-ingest-2026-12-29/`](../xda-ingest-2026-12-29/FINDINGS.md)): the author is
+> **Tecttect1245** and the stable link is `post-90832805`, shown as **#564** on the saved page. The same call is now
+> reported on jarvis2, which has coffey's chip (C27). `/dev/tee0` was already open to the shell on coffey's `15051976`
+> (C28), so the "later builds opened it" reading below doesn't hold for coffey.
 
 ## The report
 
 XDA *[GUIDES] 2023 Walmart onn Google TV 4K (YOC)*, thread `4610749`,
-[page 29](https://xdaforums.com/t/guides-2023-walmart-onn-google-tv-4k-yoc.4610749/page-29), post **#565**,
+[page 29](https://xdaforums.com/t/guides-2023-walmart-onn-google-tv-4k-yoc.4610749/page-29), post **#565** (now #564, see the correction above),
 Wednesday 2026-11-25 1:39 PM (relayed by the maintainer 2026-11-28; the page couldn't be fetched from the cloud
 session, so the author and replies aren't captured). Steps as posted:
 
@@ -44,7 +49,7 @@ also states that changing the lock state resets **all rollback indexes to 0**. S
 moves from H to **strongly supported**. If onn's built-in TA is the stock Linaro TA (H, consistent with every
 observation so far), the **only** guard on the write is who can open `/dev/tee0`, and on 16202347 that includes
 an unprivileged adb shell (C21). The 2024 `jarvis` chain needed an EL2 payload to reach this call. A plausible
-reading (H) is that later `URO4.260304.*` builds opened `/dev/tee0` to the shell, turning the call into a plain
+reading (H, **superseded for coffey 2026-12-29**, C28) is that later `URO4.260304.*` builds opened `/dev/tee0` to the shell, turning the call into a plain
 shell command.
 
 ## What it means for coffey

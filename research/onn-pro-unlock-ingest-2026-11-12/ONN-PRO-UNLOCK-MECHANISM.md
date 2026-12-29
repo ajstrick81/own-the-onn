@@ -72,6 +72,9 @@ BL33 replacement / custom first-stage is still not possible by this method. The 
 
 - Command `onn26 unlock --accept-data-loss`; expected `trusted state 0, flash lock 0, vbmeta unlocked, verified
   boot orange` — the **same AVB-unlock outcome** as 2024.
+- **Corrected 2026-12-29 (C27):** the tool's source names it. `native/unlock_once.c` runs from a normal adb shell
+  (uid 2000), opens `/dev/tee0` and sends command 3, value 0 to the AVB trusted app. The two bullets below record what
+  the *pages* said on 2026-11-12. See [`xda-ingest-2026-12-29/`](../xda-ingest-2026-12-29/FINDINGS.md) F1.
 - **The transport of the unlock write is not named on any 2026 page** (`docs/HOW_IT_WORKS.md` 404s). The repo
   ships "two ARM32 AVB helpers built with Android NDK r28c, API 28" implementing "native AVB protocol scenarios,"
   and `RECOVERY.md` states the flow "does not change saved `bootcmd`/`storeboot`, alter bootloader firmware,

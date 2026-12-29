@@ -11,7 +11,7 @@
 |---|---|---|
 | Lock state still reads locked | Same probe binary as C21 (`999c3b57…`, no args): session opens, command 2 → `1`; `flash.locked=1`, `vbmeta.device_state=locked`, green. Build unchanged (`URO4.260304.092/16202347`, slot `_a`, `ro.bootloader 01.01.260305.112513`, same kernel string); no `su` | **P** |
 | `/dev/tee0` still shell-reachable | `crw-rw-rw- system drmrpc u:object_r:drm_device:s0` | **P** |
-| Unlock tool source obtained and read | XDA #565 has no source attached (only the compile line). The reply under it (#566) links `firejackson1/yoc-14-root-unlock`; its `native/unlock_once.c` read at `869eb9318d71233bbf273c6d8adb4d2634c1c506` | **P** (source) / **R** (its results) |
+| Unlock tool source obtained and read | XDA #565 has no source attached (only the compile line). The reply under it (#566) (now #564 and #565; `post-90832805`, `post-90833059`) links `firejackson1/yoc-14-root-unlock`; its `native/unlock_once.c` read at `869eb9318d71233bbf273c6d8adb4d2634c1c506` | **P** (source) / **R** (its results) |
 | Automatic updates frozen | **Partial.** `ota_disable_automatic_update` set to `1` (was unset). Disabling GMS's `.update.SystemUpdateService`, `.SystemUpdateGcmTaskService` and `.SystemUpdatePersistentListenerService` from the shell is **refused** on this build (`SecurityException: Shell cannot change component state`), so GMS's updater is still live | **P** (what was and wasn't applied) / **U** (whether the setting alone stops a GMS OTA) |
 
 ## The unlock tool, as read

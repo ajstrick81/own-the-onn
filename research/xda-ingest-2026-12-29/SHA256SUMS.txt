@@ -1,0 +1,10 @@
+# Ledger for the 2026-12-29 ingest. All entries are off-repo inputs (not committed; CI skips absent files).
+# XDA pages saved by the maintainer:
+e4d1acf444603edbed1e5c5a46432cd1c8e34ddcd61fd032a35baac15eb40806  yoc-4610749-page-29.mht  1160440 bytes
+712aa24c19142ae143eee1790f402587aaee40e775b4e3eafd4c077f868bb2a5  wayne-4794193-page-2.mht  1136504 bytes
+54cc9b2a371b75281e26b6c7e585932b6b2fa9e60d9fb7cbb2ab07205cdb3e8d  jarvis2-simple-4813680.mht  1164999 bytes
+# Donor source, Amlogic-Lineage frameworks @ 9f87fb04 (same hashes as the 2026-11-02 manifest):
+c6b66c7509dc0e63e4a0b9de23451f5c2410b7f018653f28a675a66623de5558  CPQControl.cpp
+7ba0fbef78a37bebfe4062bc04a3e573563ec77cfa466024bace1d89d647e03d  SSMAction.cpp
+3a0d7683d6b865989ec3452724459f4d0ea316b5de9737f961dcd66378ed74bd  SystemControlService.cpp
+d2016efda1cad77312f7efa7c78c11b73c161cd5bf8ce9fe0c17c1dee80fb82e  SystemControlHal.cpp
